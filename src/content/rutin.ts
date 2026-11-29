@@ -1,7 +1,12 @@
-// Günlük Rutin (W5, 24.11.2026): üç farklı ≤ 15 dakikalık ısınma (Gün A / B / C). Her blok Kromatik Isınma kursunun bir
-// dersini önerilen süre ve tempoyla çalar; üç rutin birlikte bütün teknik egzersiz türlerini kapsar. Sıra yerel tarihe
-// göre dönüşümlüdür (A → B → C → A …). Günlük hedef (Profil › "Bugün", src/lib/oyun.ts): ısınma 10–15 dk (bu rutin ya
-// da Kromatik Isınma dersleri) + 20 dk çalışma: günün üç tekniğinden en az ikisi ve kalan sürede bir şarkı.
+// Günlük Rutin: her gün üç adım (Arda, 29.11.2026: "10–15 dk egzersiz, 20 dakika seçtiğim 1 tekniği çalışacağım, daha sonra
+// şarkı parça çalışmasına devam edeceğim").
+//   1. Isınma (10–15 dk): üç farklı ≤ 15 dakikalık rutin (Gün A / B / C). Her blok Kromatik Isınma kursunun bir dersini
+//      önerilen süre ve tempoyla çalar; sıra yerel tarihe göre dönüşümlüdür (A → B → C → A …).
+//   2. Teknik (20 dk): öğrencinin kendi kurduğu "Çalıştığım teknikler" listesinden o gün seçtiği TEK teknik (uygulama
+//      teknik önermez), Teknik Egzersizler'deki o kursun derslerinde; 20 dakika aşağıdaki
+//      TEKNIK_PLANI'na bölünür (tekrar → yeni ders → odak döngüsü → uygulama).
+//   3. Şarkı / parça: kalan sürede öğrencinin kendi eklediği bir şarkı (Songsterr'de açar, süreyi elle yazar).
+// Günlük hedef (Profil › "Bugün", src/lib/oyun.ts): ısınma ≥ 10 dk, seçilen teknikte ≥ 20 dk, bir şarkıda ≥ 5 dk.
 //
 // Rutinlerin dayandığı ilkeler (kaynaklar: Guitar World "Three steps to shred" ve "Gus G warm-ups", Guitar Player
 // "Warm-Up Time", JustinGuitar parmak egzersizleri, Troy Grady / Cracking the Code, Music Theory for Guitar): yavaş ve
@@ -45,7 +50,14 @@ export type RutinBlok = {
 };
 
 export type GunKodu = "A" | "B" | "C";
-export type Rutin = { gun: GunKodu; ad: string; aciklama: string; bloklar: RutinBlok[]; teknikler: [TeknikId, TeknikId, TeknikId] };
+export type Rutin = {
+  gun: GunKodu;
+  ad: string;
+  aciklama: string;
+  bloklar: RutinBlok[];
+  /** Eski kural (24–29.11.2026, "üç teknikten ikisi"): yalnız o günlerin görev ve seri hesabı için */
+  eskiTeknikler: [TeknikId, TeknikId, TeknikId];
+};
 
 const b = (ders: string, tur: string, dakika: number, bpm: number, bpmAralik: [number, number], odak: string): RutinBlok => ({ ders: `kr2-${ders}`, tur, dakika, bpm, bpmAralik, odak });
 
@@ -54,7 +66,7 @@ export const RUTINLER: Rutin[] = [
     gun: "A",
     ad: "Sol El ve İfade",
     aciklama: "Permütasyon ve örümcekle sol eli aç, tel atlama ve hız merdiveniyle sağ eli bağla; legato, bend ve vibrato; gam sekansı ve CAGED akor geçişiyle bitir.",
-    teknikler: ["alternate", "legato", "bend"],
+    eskiTeknikler: ["alternate", "legato", "bend"],
     bloklar: [
       b("1-0-1", "Kromatik permütasyon", 2, 70, [60, 110], "Zayıf permütasyonu bul, onu iki tur fazla çal."),
       b("1-1-1", "Örümcek", 2, 70, [60, 110], "Basılı parmaklar kalkmasın; el her turda bir perde kayar."),
@@ -70,7 +82,7 @@ export const RUTINLER: Rutin[] = [
     gun: "B",
     ad: "Sağ El ve Hız",
     aciklama: "Diyagonal kromatik ve ritim kaydırmayla ısın; iç/dış pena, economy ve sweep; tapping; ii – V – I arpejleriyle bitir.",
-    teknikler: ["economy", "sweep", "tapping"],
+    eskiTeknikler: ["economy", "sweep", "tapping"],
     bloklar: [
       b("1-2-1", "Diyagonal kromatik", 2, 70, [60, 110], "Kaymayı işaret parmağı yönetir."),
       b("1-1-2", "Örümcek", 1, 70, [60, 110], "Çapraz dizilim: 1-3 alt telde, 2-4 üst telde."),
@@ -86,7 +98,7 @@ export const RUTINLER: Rutin[] = [
     gun: "C",
     ad: "Koordinasyon ve Ritim",
     aciklama: "Esneme ve çift geri dönüşle sol eli aç; arpej tel atlama ve hybrid picking; tel başına üç nota legato, vibrato ve slide; palm mute ve funk taramayla ritim; pentatonik üçlülerle bitir.",
-    teknikler: ["hybrid", "slide", "akor"],
+    eskiTeknikler: ["hybrid", "slide", "akor"],
     bloklar: [
       b("1-3-1", "Esneme", 1.5, 70, [50, 100], "Yüksek pozisyondan başla; ağrıda dur."),
       b("1-0-2", "Çift geri dönüş", 1.5, 60, [50, 96], "Altılıkta vurgu her telin ilk notasında."),
@@ -100,6 +112,25 @@ export const RUTINLER: Rutin[] = [
     ],
   },
 ];
+
+/**
+ * 20 dakikalık teknik çalışmanın planı. Dayandığı ilkeler (araştırma: GuitarFlex-icerik/belgeler/INCELEME-VE-ONERILER.md §5, §8):
+ *  - Aralıklı tekrar ve geri çağırma: dünkü dersi bugün yeniden, rahat tempoda çal (learningscientists.org; Justin
+ *    Sandercoe, "top-10 practice tips").
+ *  - Temiz kurulum: yeni dersi yavaş ve metronomla çal, temiz geçince +5 BPM (John Petrucci, Justin Sandercoe).
+ *  - Parçalara bölme ve hız patlaması: en zor iki ölçüyü döngüye al; kısa hızlı tekrarlarla hareketi dene, sonra yavaşla
+ *    (Troy Grady, "Cracking the Code": chunking, speed bursts; Paul Gilbert).
+ *  - Bilinçli pratik ve kayıt: sonunda müzikal bir bağlamda (bölüm sınavı, sonraki ders) baştan sona çal, temiz tempoyu
+ *    not et (Ericsson; Petrucci'nin tempo defteri). Bloklar kısa (3–8 dk): dikkat dağılmadan yoğun çalışma (Barry 2002).
+ */
+export type TeknikAdimi = { id: "tekrar" | "yeni" | "odak" | "uygulama"; ad: string; dakika: number; nasil: string };
+export const TEKNIK_PLANI: TeknikAdimi[] = [
+  { id: "tekrar", ad: "Tekrar", dakika: 3, nasil: "Son çalıştığın dersi rahat tempoda bir kez temiz çal. Neyi hatırlıyorsun, neyi unuttun?" },
+  { id: "yeni", ad: "Yeni ders: temiz kurulum", dakika: 8, nasil: "Tab temposunun %70'iyle başla. Üst üste iki temiz tur gelince +5 BPM." },
+  { id: "odak", ad: "Odak döngüsü ve hız patlaması", dakika: 6, nasil: "En zor iki ölçüyü döngüye al. Arada 2–3 kez hedef hızda kısa patlama yap, sonra yavaşla." },
+  { id: "uygulama", ad: "Uygulama ve kayıt", dakika: 3, nasil: "Bölüm sınavını ya da sonraki dersi baştan sona durmadan çal. Bugünkü temiz tempoyu deftere yaz." },
+];
+export const TEKNIK_PLANI_DK = TEKNIK_PLANI.reduce((n, a) => n + a.dakika, 0);
 
 export const rutinSuresi = (r: Rutin) => r.bloklar.reduce((n, x) => n + x.dakika, 0);
 export const rutin = (gun: string) => RUTINLER.find((r) => r.gun === gun);

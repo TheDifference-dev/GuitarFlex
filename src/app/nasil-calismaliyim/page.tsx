@@ -15,7 +15,7 @@ export default async function HowToPracticePage() {
   const elektro: LevelOption[] = [
     ...(has("sifirdan-baslangic-rehberi") ? [{ title: "Gitara sıfırdan başlıyorum", text: "Temel konular ve ilk egzersizler, adım adım.", href: "/calis/sifirdan-baslangic-rehberi" }] : []),
     { title: "Orta seviyeye geçiyorum", text: "Akorları sapın her yerinde bulmak (CAGED, akor türleri) ve her gün düzenli ısınmak istiyorum.", href: course("akorlar", chords) },
-    { title: "Orta seviyedeyim", text: "Her gün 10–15 dk ısınma, sonra 20 dk teknik (günün üç tekniğinden ikisi) ve bir şarkı.", href: "/rutin" },
+    { title: "Orta seviyedeyim", text: "Her gün 10–15 dk ısınma, sonra 20 dk seçtiğin tek teknik ve bir şarkı.", href: "/rutin" },
     { title: "İleri seviyeye çıkıyorum", text: "Bir tekniği derinleştirmek, hızımı ve repertuvarımı geliştirmek istiyorum.", href: "/seviye" },
   ];
   const akustik: LevelOption[] = courses.some((c) => c.kind === "acoustic")

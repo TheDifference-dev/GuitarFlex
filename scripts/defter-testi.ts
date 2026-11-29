@@ -5,6 +5,7 @@ process.env.TZ = "Europe/Istanbul";
 
 import assert from "node:assert/strict";
 import { register } from "node:module";
+import type { TeknikId } from "../src/content/rutin.ts";
 import {
   bilinenKisim, birlestir, geriYukle, bos, disaAktar, durumAyarla, elleEkle, gitarBasina, gitarEkle, gitarSil, goc, gunToplami, gunlukToplamlar, gununOturumlari,
   gununPlanlari, haftaBasi, haftaOzeti, iceAktarMetin, isaretli, kademe, kayitAc, konumYaz, listedenCikar, listele, listeTasi, listeyeEkle, planAyarla,
@@ -93,7 +94,7 @@ test("oyun.ts › gunler() ve seri(): 23:30'da kaydedilen oturum o günün göre
   assert.equal(saatiDondur("2026-11-21T00:30:00+03:00", () => seri(p, kural)).seri, 1);
 });
 
-test("oyun.ts › gorevler(): ısınma, üç teknikten iki, şarkı (ilerleme kaydı + defter, çift sayma yok)", () => {
+test("oyun.ts › gorevler(): eski kural günü (≤ 28.11): ısınma, üç teknikten iki, şarkı (ilerleme kaydı + defter, çift sayma yok)", () => {
   const g = "2026-11-24";
   const ses = (exerciseId: string, seconds: number) => ({ date: g, exerciseId, seconds, bpm: 80 });
   const p = {
@@ -108,9 +109,41 @@ test("oyun.ts › gorevler(): ısınma, üç teknikten iki, şarkı (ilerleme ka
   const gun = gunler(p, defter).get(g)!;
   assert.equal(gun.isinma, 700);
   assert.equal(gun.sarki["kutuphane/yesil"], 240);
-  const gv = gorevler(gun, { egzersizDk: 30, kalkanGun: 7, kalkanMaks: 10, oyMaks: 10 }, ["legato", "sweep", "tapping"]);
+  const gv = gorevler(gun, { egzersizDk: 30, kalkanGun: 7, kalkanMaks: 10, oyMaks: 10 }, ["legato", "sweep", "tapping"], g);
   assert.deepEqual(gv.map((x) => [x.deger, x.tamam]), [[11, true], [1, false], [1, true]]);
   assert.deepEqual(gv[1].alt!.map((a) => a.dk), [5, 4, 0]);
+});
+
+test("oyun.ts › gorevler(): yeni kural (29.11'den): seçilen tek teknikte 20 dk; legato kursu + hammer-on kursu birlikte sayılır", () => {
+  const g = "2026-11-30";
+  const ses = (exerciseId: string, seconds: number) => ({ date: g, exerciseId, seconds, bpm: 80 });
+  const kural = { egzersizDk: 35, isinmaDk: 10, teknikDk: 20, teknikHedef: 1, sarkiDk: 5, sarkiHedef: 1, kalkanGun: 7, kalkanMaks: 10, oyMaks: 10 };
+  const az = { exercises: {}, quizBest: {}, steps: {}, teori: {}, sessions: [ses("legato/x", 600), ses("hammer-on-pull-off/y", 540), ses("sweep/z", 900)] };
+  const gv = gorevler(gunler(az).get(g), kural, ["legato"], g);
+  assert.deepEqual([gv[1].ad, gv[1].deger, gv[1].hedef, gv[1].birim, gv[1].tamam], ["Teknik: Legato / Hammer-On", 19, 20, "dk", false]);
+  assert.equal(gv[1].alt, undefined);
+  const tam = { ...az, sessions: [...az.sessions, ses("legato/x", 60)] };
+  assert.equal(gorevler(gunler(tam).get(g), kural, ["legato"], g)[1].tamam, true);
+  // Başka teknikte çalışılan süre (sweep 15 dk) seçilen tekniğe sayılmaz
+  assert.equal(gorevler(gunler(az).get(g), kural, ["sweep"], g)[1].tamam, false);
+  // Teknik seçilmemiş: görev "Teknik", 0/20 dk
+  const bos = gorevler(gunler(az).get(g), kural, [], g)[1];
+  assert.deepEqual([bos.ad, bos.deger, bos.hedef, bos.tamam], ["Teknik", 0, 20, false]);
+});
+
+test("oyun.ts › seri(): kural değişimi geçmiş günleri bozmaz (28.11 eski kuralla tamam, 29.11 yeni kuralla)", () => {
+  const ses = (date: string, exerciseId: string, seconds: number) => ({ date, exerciseId, seconds, bpm: 80 });
+  const kural = { egzersizDk: 35, isinmaDk: 10, teknikDk: 20, teknikHedef: 1, sarkiDk: 5, sarkiHedef: 1, kalkanGun: 1, kalkanMaks: 10, oyMaks: 10 };
+  // 28.11: ısınma 10 dk + legato 5 dk + sweep 5 dk + şarkı 5 dk → eski kuralla üç görev de tamam (kalkan kazanılır)
+  const p = {
+    exercises: {}, quizBest: {}, steps: {}, teori: {},
+    sessions: [ses("2026-11-28", "kromatik-isinma/a", 600), ses("2026-11-28", "legato/x", 300), ses("2026-11-28", "sweep/z", 300), ses("2026-11-28", "serbest:kutuphane/yesil", 300)],
+  };
+  const teknikler = (t: string) => (t <= "2026-11-28" ? ["legato", "sweep", "tapping"] : ["legato"]) as TeknikId[];
+  const s = saatiDondur("2026-11-29T12:00:00+03:00", () => seri(p, kural, undefined, teknikler));
+  assert.equal(s.seri, 1);
+  assert.equal(s.kalkan, 1);
+  assert.equal(gorevler(gunler(p).get("2026-11-28"), kural, teknikler("2026-11-28"), "2026-11-28").every((x) => x.tamam), true);
 });
 
 test("sureEkle: 23:30 ve 00:30 oturumları ayrı günlere düşer, birleşmez", () => {

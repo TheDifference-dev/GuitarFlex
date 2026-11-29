@@ -38,9 +38,9 @@ export default function OyunPaneli({ oyun, kurslar }: { oyun: OyunVeri; kurslar:
   const defter = useDefter();
   const secim = useTeknikSecimi();
   const tarih = today();
-  const k = kurallar(kural);
+  const k = kurallar(kural, tarih);
   const rutin = gununRutini(tarih);
-  const bugun = gorevler(gunler(p, defter).get(tarih), kural, gununTeknikleri(secim, tarih));
+  const bugun = gorevler(gunler(p, defter).get(tarih), kural, gununTeknikleri(secim, tarih), tarih);
   const s = seri(p, kural, defter, (t) => gununTeknikleri(secim, t));
   const olcu = useMemo(() => olculer(p, kurslar, kural, defter, (t) => gununTeknikleri(secim, t)), [p, kurslar, kural, defter, secim]);
   const kazanilan = oyun.basarimlar.filter((b) => (olcu[b.olcu] ?? 0) >= b.esik);
@@ -98,7 +98,7 @@ export default function OyunPaneli({ oyun, kurslar }: { oyun: OyunVeri; kurslar:
           ))}
         </div>
         <p className="mt-3 text-xs text-muted">
-          Günlük hedef: ısınma {k.isinmaDk}–15 dk (bugün Rutin {rutin.gun} · {rutin.ad}), sonra {k.calismaDk} dk çalışma — günün üç tekniğinden en az {k.teknikHedef}&apos;si (her biri ≥ {k.teknikDk} dk, o kursun derslerinde) ve kalan sürede {k.sarkiHedef} şarkı (≥ {k.sarkiDk} dk: Şarkı Kütüphanesi, kendi dosyaların ya da Çalışma Defteri&apos;ne yazdığın Songsterr süresi). Hepsi metronomla. Teknikleri Günlük Rutin sayfasından değiştirebilirsin.
+          Günlük hedef: ısınma {k.isinmaDk}–15 dk (bugün Rutin {rutin.gun} · {rutin.ad}), sonra seçtiğin tek teknikte {k.teknikDk} dk (Teknik Egzersizler&apos;deki o kursun derslerinde) ve kalan sürede {k.sarkiHedef} şarkı (≥ {k.sarkiDk} dk: Şarkı Kütüphanesi, kendi dosyaların ya da Çalışma Defteri&apos;ne yazdığın Songsterr süresi). Hepsi metronomla. Tekniği Günlük Rutin sayfasından değiştirebilirsin.
         </p>
       </section>
 

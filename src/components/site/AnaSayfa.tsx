@@ -434,7 +434,7 @@ function GorevSeridi({ oyun }: { oyun?: OyunVeri }) {
       </div>
     );
   const bugun = today();
-  const gv = gorevler(gunler(p, defter).get(bugun), oyun.gorevler, gununTeknikleri(secim, bugun));
+  const gv = gorevler(gunler(p, defter).get(bugun), oyun.gorevler, gununTeknikleri(secim, bugun), bugun);
   const s = seri(p, oyun.gorevler, defter, (t) => gununTeknikleri(secim, t));
   return (
     <div className="serit acik-kapsam bant-bas" role="region" aria-label="Günlük görevler">

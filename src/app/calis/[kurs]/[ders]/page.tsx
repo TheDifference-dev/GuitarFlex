@@ -10,6 +10,8 @@ import { DERS_TURU_ADI, dersSimgesi, dersTuru, yerSimgesi } from "@/lib/simge";
 import { flatLessons, lessonKey } from "@/content/courses";
 import { assetUrl, getCourse } from "@/lib/courses";
 import { gitarProgrami } from "@/lib/gitarTonu";
+import { getOyun } from "@/lib/oyun-veri";
+import GunlukSerit from "@/components/rutin/GunlukSerit";
 
 /** Armoni kursunun eğitim kartları → Teori › Armoni'deki A4 dersi (alt bölüm kodu → ders) */
 const ARMONI_EGITIM: Record<string, string> = {
@@ -33,8 +35,11 @@ export async function generateMetadata(props: PageProps<"/calis/[kurs]/[ders]">)
 
 export default async function LessonPage(props: PageProps<"/calis/[kurs]/[ders]">) {
   const { kurs, ders } = await props.params;
+  const sp = await props.searchParams;
   const found = await find(kurs, ders);
   if (!found) notFound();
+  // Günlük Rutin'in teknik adımından gelindiyse (?gunluk=teknik) üstte günlük çalışma şeridi
+  const gunluk = sp.gunluk === "teknik" ? ((await getOyun())?.gorevler ?? null) : undefined;
   const { course, lesson } = found;
   // Armoni: eğitim kartının yerini A4 dersi, pratik kartının yerini ünite sınavı aldı; Ek İnceleme tabları burada kalır
   if (course.slug === "armoni" && lesson.card === "egitim") redirect(ARMONI_EGITIM[lesson.chapter.code ?? ""] ? `/teori/${ARMONI_EGITIM[lesson.chapter.code ?? ""]}` : "/teori/armoni");
@@ -47,6 +52,7 @@ export default async function LessonPage(props: PageProps<"/calis/[kurs]/[ders]"
       {/* Üst gezinme: kırıntı, ders listesi çekmecesi, önceki/sonraki */}
       <div className="space-y-2">
         <DersUstGezinme anahat={anahat} dersId={lesson.id} />
+        {gunluk !== undefined && <GunlukSerit kurs={course.slug} kural={gunluk} />}
       </div>
 
       <LessonPractice

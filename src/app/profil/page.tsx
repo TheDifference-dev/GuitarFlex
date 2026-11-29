@@ -15,7 +15,8 @@ export const metadata: Metadata = { title: "Profil" };
 export default async function ProfilePage() {
   // Kurs listesi görünen kurslardan; madalya ve başarım hesabı arşivdeki kursların ilerlemesini de sayar (kayıtlar silinmez)
   const [courses, tumKurslar, oyun, populer] = await Promise.all([getCourses(), getCourses({ arsivDahil: true }), getOyun(), getPopularSongs()]);
-  const oneriler = populer.map((s) => ({ title: s.title, artist: s.artist, url: songUrl(s) }));
+  // Aynı şarkı listede iki kez olabilir (sanatçı + ad tekilleştirilir)
+  const oneriler = [...new Map(populer.map((s) => [`${s.artist}|${s.title}`, { title: s.title, artist: s.artist, url: songUrl(s) }])).values()];
   const info: CourseInfo[] = courses.map((c) => {
     const lessons = flatLessons(c);
     return {

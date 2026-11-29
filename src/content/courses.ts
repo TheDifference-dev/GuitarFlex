@@ -87,7 +87,7 @@ export const DEFAULT_SITE_TEXTS: SiteTexts = {
   hero: {
     eyebrow: "Her Gün",
     title: "Bugün Ne Çalışmalı?",
-    text: "10–15 dakika günlük ısınma, sonra 20 dakika: günün üç tekniğinden en az ikisi ve kalan sürede bir şarkı. Hepsi metronomla.",
+    text: "10–15 dakika günlük ısınma, 20 dakika seçtiğin tek teknik, sonra kendi şarkıların. Hepsi metronomla.",
     guides: [
       { slug: "gunluk-rutin", href: "/rutin", title: "Günlük Rutin", text: "Üç farklı 15 dakikalık ısınma (Gün A, B, C): bloklar zamanlayıcıyla sırayla açılır.", button: "Başla" },
       { slug: "kromatik-isinma", title: "Kromatik Isınma", text: "Permütasyon, örümcek, tel atlama, pena, legato, bend, gam, arpej ve akor ısınmaları.", button: "Aç" },
