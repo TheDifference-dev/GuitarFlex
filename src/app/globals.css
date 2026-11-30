@@ -7,6 +7,8 @@
    --muted    ikincil yazı            --accent  vurgu (düğmeler, aktif öğeler)
    --accent-ink  vurgu rengi üstündeki yazı
    --sheet    tab kağıdı arka planı   --sheet-ink  tab/nota çizimi
+   --paper    egzersiz (ders) sayfalarındaki tab kağıdı: sarı kağıt
+   --paper-ink / --paper-line / --paper-accent  kağıt üstündeki çizim, çizgi, ölçü numarası
    ─────────────────────────────────────────────────────────────── */
 :root {
   color-scheme: dark;
@@ -19,6 +21,10 @@
   --accent-ink: #ffffff;
   --sheet: #0a1534;
   --sheet-ink: #f4f6fb;
+  --paper: #f7edc8;
+  --paper-ink: #2b2214;
+  --paper-line: #8c7a52;
+  --paper-accent: #b4520a;
 }
 
 @theme inline {
