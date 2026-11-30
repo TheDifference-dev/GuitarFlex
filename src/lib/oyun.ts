@@ -3,12 +3,12 @@
 
 import type { Progress } from "./progress";
 import { today } from "./progress";
-import { RUTIN_KURSU, gununRutini, teknik, type TeknikId } from "../content/rutin";
+import { RUTIN_KURSU, eskiGununTeknikleri, teknik, type TeknikId } from "../content/rutin";
 
 export type Basarim = { ikon?: string; ad: string; kategori: string; aciklama: string; nadirlik: string; xp: number; olcu: string; esik: number };
 /**
- * Günlük görev kuralları (içerik paketi icerik/oyun.json › gorevler). Günlük hedef (Arda, 29.11.2026): ısınma `isinmaDk`
- * (10–15 dk, Kromatik Isınma / Günlük Rutin) + seçilen TEK teknikte `teknikDk` (20 dk, o kursun derslerinde) + kalan
+ * Günlük görev kuralları (içerik paketi icerik/oyun.json › gorevler). Günlük hedef (Arda, 29–30.11.2026): ısınma `isinmaDk`
+ * (10 dk, Kromatik Isınma / Günlük Rutin) + seçilen tekniklerde toplam `teknikDk` (20 dk, o kursların derslerinde) + kalan
  * sürede `sarkiHedef` şarkı (≥ `sarkiDk` dk). Eski alanlar (serbestDk, teoriAdim) görev değildir; egzersizDk günlük
  * toplam hedeftir (Çalışma Defteri planı). ESKI_KURAL_BITIS'e kadarki günler eski kuralla ("üç teknikten ikisi, her biri
  * 5 dk", 24.11.2026) hesaplanır: geçmiş görevler ve seri değişmez.
@@ -84,7 +84,7 @@ export type Gorev = {
   birim: string;
   tamam: boolean;
   href: string;
-  /** Eski kural günlerinde teknik görevinin üç tekniği: her birinin dakikası */
+  /** Teknik görevinin teknikleri: her birinin dakikası (yeni kuralda bilgi; eski kuralda her biri ayrı hedef) */
   alt?: { ad: string; dk: number; hedefDk: number; tamam: boolean; href: string }[];
 };
 
@@ -140,7 +140,7 @@ export function gunler(p: Progress, defter?: DefterSarkilari): Map<string, Gun> 
   return m;
 }
 
-/** Günün görevleri: Isınma, Teknik (seçilen teknikte 20 dk; eski kural günlerinde üç teknikten ikisi), Şarkı */
+/** Günün görevleri: Isınma, Teknik (seçilen tekniklerde toplam 20 dk; eski kural günlerinde üç teknikten ikisi), Şarkı */
 export function gorevler(g: Gun | undefined, kural: GorevKurali, teknikler: TeknikId[], tarih?: string): Gorev[] {
   const x = g ?? bosGun();
   const k = kurallar(kural, tarih);
@@ -151,12 +151,16 @@ export function gorevler(g: Gun | undefined, kural: GorevKurali, teknikler: Tekn
   });
   const teknikSayi = alt.filter((a) => a.tamam).length;
   const sarkiSayi = Object.values(x.sarki).filter((sn) => sn >= k.sarkiDk * 60).length;
-  const tek = alt.length === 1 ? alt[0] : null;
   const yeni = !tarih || tarih > ESKI_KURAL_BITIS;
+  // Yeni kural: seçilen tekniklerin toplam dakikası (aynı kurs iki teknikte sayılmaz)
+  const kurslar = [...new Set(teknikler.flatMap((id) => teknik(id)?.kurslar ?? []))];
+  const toplamSn = kurslar.reduce((n, c) => n + (x.kurs[c] ?? 0), 0);
+  const adlar = alt.map((a) => a.ad);
+  const teknikAd = !adlar.length ? "Teknik" : adlar.length <= 2 ? `Teknik: ${adlar.join(", ")}` : `Teknik: ${adlar.length} teknik`;
   return [
     { ad: "Isınma", deger: Math.floor(x.isinma / 60), hedef: k.isinmaDk, birim: "dk", tamam: x.isinma >= k.isinmaDk * 60, href: "/rutin" },
-    tek || (yeni && !alt.length)
-      ? { ad: tek ? `Teknik: ${tek.ad}` : "Teknik", deger: tek?.dk ?? 0, hedef: k.teknikDk, birim: "dk", tamam: !!tek?.tamam, href: "/rutin#teknik" }
+    yeni
+      ? { ad: teknikAd, deger: Math.floor(toplamSn / 60), hedef: k.teknikDk, birim: "dk", tamam: alt.length > 0 && toplamSn >= k.teknikDk * 60, href: "/rutin#teknik", ...(alt.length > 1 ? { alt: alt.map((a) => ({ ...a, hedefDk: 0, tamam: false })) } : {}) }
       : { ad: `Teknik (${teknikler.length}'ten ${k.teknikHedef})`, deger: teknikSayi, hedef: k.teknikHedef, birim: "", tamam: teknikSayi >= k.teknikHedef, href: "/rutin#teknik", alt },
     { ad: "Şarkı", deger: sarkiSayi, hedef: k.sarkiHedef, birim: "", tamam: sarkiSayi >= k.sarkiHedef, href: "/rutin#sarki" },
   ];
@@ -169,7 +173,7 @@ export type Seri = { seri: number; rekor: number; kalkan: number; kullanilan: nu
  * `kalkanGun` farklı günde tamamlanınca bir Seri Kalkanı kazanılır (en çok `kalkanMaks`); görevsiz geçen
  * bir gün kalkan varsa onu harcar ve seri donar (artmaz ama bozulmaz). Bugün henüz görev yoksa seri bozulmaz.
  */
-const varsayilanTeknikler = (t: string): TeknikId[] => (t <= ESKI_KURAL_BITIS ? [...gununRutini(t).eskiTeknikler] : []);
+const varsayilanTeknikler = (t: string): TeknikId[] => (t <= ESKI_KURAL_BITIS ? eskiGununTeknikleri(t) : []);
 
 export function seri(p: Progress, kural: GorevKurali, defter?: DefterSarkilari, teknikler: (tarih: string) => TeknikId[] = varsayilanTeknikler): Seri {
   const g = gunler(p, defter);

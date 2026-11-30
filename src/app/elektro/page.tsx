@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import HomeView, { type CourseSummary } from "@/components/HomeView";
 import { flatLessons, lessonKey } from "@/content/courses";
 import { getCourses, getSiteTexts } from "@/lib/courses";
+import { kursGrubu } from "@/lib/katalog";
 
 export const metadata: Metadata = { title: "Elektro Gitar · Teknik Egzersizler" };
 
-/** Elektro gitar teknik egzersizleri (GuitarBear'deki /pathways karşılığı): rehberler, akor yolu, kurs kartları, şarkılar */
+/** Teknik Egzersizler (GuitarBear'deki /pathways karşılığı): 12 elektro teknik kursunun kartları, günlük rutin, şarkılar */
 export default async function ElectricPage() {
   const [courses, texts] = await Promise.all([getCourses(), getSiteTexts()]);
-  const summaries: CourseSummary[] = courses.filter((c) => c.kind !== "acoustic" && c.kind !== "theory").map((c) => ({
+  // Yalnız 12 elektro teknik kursu (30.11.2026): Akorlar, Kromatik Isınma, Müzisyenlik ve Stiller Tüm Kurslar'da; bu sayfa
+  // "Teknik Egzersizler" adının söylediğini gösterir (Tüm Kurslar ile aynı listeyi tekrar etmez)
+  const summaries: CourseSummary[] = courses.filter((c) => kursGrubu(c) === "elektro").map((c) => ({
     slug: c.slug,
     title: c.cardTitle ?? c.title,
     description: c.description,

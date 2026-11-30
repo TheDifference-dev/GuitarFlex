@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import PlayerLibrary from "@/components/PlayerLibrary";
 import SongsNav, { ARAC_SEKMELERI } from "@/components/SongsNav";
 
-export const metadata: Metadata = { title: "Tabla Keşfet" };
+export const metadata: Metadata = { title: "Tab Arşivi" };
 
 export default function PlayerPage() {
   return (

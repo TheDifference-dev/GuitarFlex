@@ -7,18 +7,20 @@ import SongsterrBag from "@/components/SongsterrBag";
 import { songsterrAdresi, songsterrBaglantisi } from "@/lib/songsterr";
 import TabPlayer, { type DevamKomutu, type TabSource } from "@/components/TabPlayer";
 import { formatClock } from "@/components/CourseView";
-import { RUTIN_KURSU, TEKNIK_PLANI, gununRutini, type GunKodu, type RutinBlok, type TeknikId } from "@/content/rutin";
+import { ISINMA_GRUBU_ADI, RUTIN_KURSU, gununIsinmasi, teknik, type IsinmaGrubu, type RutinBlok, type TeknikId } from "@/content/rutin";
 import { lessonKey } from "@/content/courses";
 import { addPracticeTime, today, useProgress } from "@/lib/progress";
 import { defterIsle, disKayit, durumAyarla, kayitAc, songsterrKaydi, sureEkle, useDefter, type Kayit, type KayitBilgisi } from "@/lib/defter";
 import { gorevler, gunler, kurallar, type Gorev, type GorevKurali } from "@/lib/oyun";
-import { gununTeknigi, teknikListemYaz, teknikSec, useTeknikListem, useTeknikSecimi } from "@/lib/gunun-teknikleri";
+import { gununTeknikleri, teknikleriYaz, useTeknikSecimi } from "@/lib/gunun-teknikleri";
 
 export type RutinBlokVerisi = RutinBlok & { baslik: string; aciklama: string; tex: string; hedefDk: number; href: string; guitarProgram?: number };
+/** Isınma kütüphanesinin bir ısınması (sunucudan: ders başlığı ve tab ile) */
+export type IsinmaVerisi = Omit<RutinBlokVerisi, "dakika"> & { grup: IsinmaGrubu; teknikler: TeknikId[] };
 /** Teknik adımının ders listesi: Teknik Egzersizler'deki tablı dersler, kurs sırasıyla */
-export type TeknikDersi = { key: string; href: string; ad: string; kod: string; bolum: string; sinav: boolean; bpm: number };
+export type TeknikDersi = { key: string; href: string; ad: string; kod: string; sinav: boolean };
 export type RutinVerisi = {
-  rutinler: { gun: GunKodu; ad: string; aciklama: string; dakika: number; bloklar: RutinBlokVerisi[] }[];
+  isinmalar: IsinmaVerisi[];
   /** Görünen kursu olan teknikler (seçim listesi) ve dersleri */
   teknikler: { id: TeknikId; ad: string; href: string; dersler: TeknikDersi[] }[];
   /** İçerik paketindeki görev kuralları (yoksa varsayılanlar) */
@@ -29,61 +31,43 @@ const VARSAYILAN_KURAL: GorevKurali = { egzersizDk: 35, kalkanGun: 7, kalkanMaks
 const KAYIT_ARALIGI = 5;
 const hic = () => () => {};
 
-/** Yerel bugün (sunucuda null): rutin sırası tarayıcının saatine göre */
+/** Yerel bugün (sunucuda null): ısınma seçimi tarayıcının saatine göre */
 function useBugun(): string | null {
   return useSyncExternalStore(hic, today, () => null);
 }
 
-export default function RutinSayfasi({ veri, gunParam }: { veri: RutinVerisi; gunParam: GunKodu | null }) {
+export default function RutinSayfasi({ veri }: { veri: RutinVerisi }) {
   const bugun = useBugun();
-  const bugununGunu = bugun ? gununRutini(bugun).gun : null;
-  const [secilen, setSecilen] = useState<GunKodu | null>(gunParam);
-  const gun = secilen ?? bugununGunu ?? "A";
-  const r = veri.rutinler.find((x) => x.gun === gun)!;
   const p = useProgress();
   const defter = useDefter();
   const secim = useTeknikSecimi();
   const kural = veri.kural ?? VARSAYILAN_KURAL;
   const tarih = bugun ?? "2026-12-01";
-  const teknikId = gununTeknigi(secim, tarih);
-  const gv = gorevler(gunler(p, defter).get(tarih), kural, teknikId ? [teknikId] : [], tarih);
+  const teknikler = gununTeknikleri(secim, tarih);
+  const gv = gorevler(gunler(p, defter).get(tarih), kural, teknikler, tarih);
   const k = kurallar(kural, tarih);
+  // Günün ısınması: kütüphaneden dört ısınma (tarih + teknikler); "Başka öner" ötelemeyi artırır
+  const [oteleme, setOteleme] = useState(0);
+  const isinma = useMemo(() => {
+    const harita = new Map(veri.isinmalar.map((x) => [x.ders, x]));
+    return gununIsinmasi(tarih, teknikler, oteleme).map((b): RutinBlokVerisi => ({ ...harita.get(b.ders)!, ...b }));
+  }, [veri.isinmalar, tarih, teknikler, oteleme]);
 
   return (
     <div className="space-y-12">
-      <GunSeridi gv={gv} k={k} rutin={r} />
+      <GunSeridi gv={gv} k={k} />
 
       <section id="isinma" className="scroll-mt-24 space-y-5" aria-labelledby="isinma-baslik">
-        <AdimBasligi no={1} id="isinma-baslik" baslik="Isınma" sure={`${k.isinmaDk}–15 dk`} tamam={gv[0].tamam}>
-          Üç rutin günlere göre döner; istersen başka birini seç. Zamanlayıcı tab çalarken işler, süre dolunca sıradaki blok açılır.
+        <AdimBasligi no={1} id="isinma-baslik" baslik="Isınma" sure={`${k.isinmaDk} dk`} tamam={gv[0].tamam}>
+          Isınma kütüphanesinden bugün için dört farklı ısınma: sol el açılışı, seçtiğin tekniklere uyan iki ısınma ve müzikal bir
+          kapanış. Her gün başka ısınmalar gelir. Zamanlayıcı tab çalarken işler, süre dolunca sıradaki blok açılır.
         </AdimBasligi>
-        <div className="card flex flex-wrap items-center gap-3 p-3 sm:p-4" role="tablist" aria-label="Rutin">
-          {veri.rutinler.map((x) => (
-            <button
-              key={x.gun}
-              type="button"
-              role="tab"
-              aria-selected={x.gun === gun}
-              onClick={() => setSecilen(x.gun)}
-              data-rutin-gun={x.gun}
-              className={`flex min-w-[11rem] flex-1 items-center gap-3 rounded-2xl border px-4 py-3 text-left transition ${x.gun === gun ? "border-accent bg-accent text-accent-ink" : "border-ink/10 bg-ink/[0.04] hover:bg-ink/[0.08]"}`}
-            >
-              <span className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-none">{x.gun}</span>
-              <span className="min-w-0">
-                <span className="block font-semibold leading-tight">{x.ad}</span>
-                <span className={`block text-xs ${x.gun === gun ? "opacity-85" : "text-muted"}`}>
-                  {x.bloklar.length} blok · {formatDk(x.dakika)}
-                  {x.gun === bugununGunu ? " · bugün" : ""}
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
-        {/* Rutin değişince oynatıcı ve sayaç sıfırlanır */}
-        <RutinOynatici key={r.gun} rutin={r} bugunMu={r.gun === bugununGunu} />
+        {/* Isınma değişince oynatıcı ve sayaç sıfırlanır */}
+        <RutinOynatici key={isinma.map((x) => x.ders).join(" ")} bloklar={isinma} onBaska={() => setOteleme((n) => n + 1)} />
+        <IsinmaKutuphanesi isinmalar={veri.isinmalar} bugunkuler={isinma.map((x) => x.ders)} teknikler={veri.teknikler} />
       </section>
 
-      <TeknikAdimi veri={veri} teknikId={teknikId} gorev={gv[1]} k={k} bugun={bugun} />
+      <TeknikAdimi veri={veri} secili={teknikler} gorev={gv[1]} k={k} bugun={bugun} />
 
       <SarkiAdimi gorev={gv[2]} k={k} bugun={bugun} />
     </div>
@@ -91,15 +75,15 @@ export default function RutinSayfasi({ veri, gunParam }: { veri: RutinVerisi; gu
 }
 
 /** Üstteki üç adım: bugünkü durum ve adımlara atlama */
-function GunSeridi({ gv, k, rutin }: { gv: Gorev[]; k: ReturnType<typeof kurallar>; rutin: RutinVerisi["rutinler"][number] }) {
+function GunSeridi({ gv, k }: { gv: Gorev[]; k: ReturnType<typeof kurallar> }) {
   const adimlar = [
-    { no: 1, ad: "Isınma", alt: `Rutin ${rutin.gun} · ${rutin.ad}`, sure: `${k.isinmaDk}–15 dk`, href: "#isinma" },
-    { no: 2, ad: gv[1].ad, alt: gv[1].ad === "Teknik" ? "Bugünkü tekniği seç" : "Teknik Egzersizler'de", sure: `${k.teknikDk} dk`, href: "#teknik" },
+    { no: 1, ad: "Isınma", alt: "Kütüphaneden bugünün dört ısınması", sure: `${k.isinmaDk} dk`, href: "#isinma" },
+    { no: 2, ad: gv[1].ad, alt: gv[1].ad === "Teknik" ? "Bugünkü teknikleri seç" : "Teknik Egzersizler'de", sure: `${k.teknikDk} dk`, href: "#teknik" },
     { no: 3, ad: "Şarkı ve parça", alt: "Kalan sürede", sure: `≥ ${k.sarkiDk} dk`, href: "#sarki" },
   ];
   return (
     <nav aria-label="Bugünkü çalışma" className="card p-4 sm:p-5" data-gun-seridi>
-      <p className="text-[13px] font-semibold text-muted">Bugünkü çalışma · yaklaşık {k.isinmaDk + 5 + k.teknikDk + 10} dakika</p>
+      <p className="text-[13px] font-semibold text-muted">Bugünkü çalışma · yaklaşık {k.isinmaDk + k.teknikDk + 10} dakika</p>
       <ol className="mt-3 grid gap-3 md:grid-cols-3">
         {adimlar.map((a, i) => {
           const g = gv[i];
@@ -150,9 +134,50 @@ function AdimBasligi({ no, id, baslik, sure, tamam, children }: { no: number; id
   );
 }
 
+/** Isınma kütüphanesi: 26 ısınma, gruplara göre; bugünkü dört ısınma işaretli. Her biri kendi dersini açar. */
+function IsinmaKutuphanesi({ isinmalar, bugunkuler, teknikler }: { isinmalar: IsinmaVerisi[]; bugunkuler: string[]; teknikler: RutinVerisi["teknikler"] }) {
+  const ad = (id: TeknikId) => teknikler.find((t) => t.id === id)?.ad ?? id;
+  const gruplar = Object.keys(ISINMA_GRUBU_ADI) as IsinmaGrubu[];
+  return (
+    <details className="card group p-4 sm:p-5" data-isinma-kutuphanesi>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold">
+        <span>
+          Isınma kütüphanesi <span className="font-normal text-muted">· {isinmalar.length} ısınma, istediğini aç</span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 text-muted transition group-open:rotate-90" aria-hidden />
+      </summary>
+      <div className="mt-4 grid gap-5 md:grid-cols-2">
+        {gruplar.map((g) => (
+          <div key={g}>
+            <p className="px-2 text-[13px] font-semibold text-muted">{ISINMA_GRUBU_ADI[g]}</p>
+            <ul className="mt-1">
+              {isinmalar
+                .filter((x) => x.grup === g)
+                .map((x) => (
+                  <li key={x.ders}>
+                    <Link href={x.href} className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-ink/[0.05]">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">
+                          {x.tur} <span className="font-normal text-muted">· {x.baslik}</span>
+                        </span>
+                        <span className="block truncate text-xs text-muted">{x.teknikler.length ? x.teknikler.map(ad).join(", ") : "Genel"}</span>
+                      </span>
+                      {bugunkuler.includes(x.ders) && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-ink">bugün</span>}
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 const formatDk = (dk: number) => `${String(dk).replace(".", ",")} dk`;
 
-function RutinOynatici({ rutin, bugunMu }: { rutin: RutinVerisi["rutinler"][number]; bugunMu: boolean }) {
+function RutinOynatici({ bloklar, onBaska }: { bloklar: RutinBlokVerisi[]; onBaska: () => void }) {
+  const rutin = { bloklar, dakika: bloklar.reduce((n, x) => n + x.dakika, 0) };
   const [idx, setIdx] = useState(0);
   const [kalan, setKalan] = useState(() => Math.round(rutin.bloklar[0].dakika * 60));
   const kalanRef = useRef(Math.round(rutin.bloklar[0].dakika * 60));
@@ -248,8 +273,7 @@ function RutinOynatici({ rutin, bugunMu }: { rutin: RutinVerisi["rutinler"][numb
         <div className="card flex flex-wrap items-center gap-x-6 gap-y-3 p-4 sm:p-5">
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold text-muted">
-              Rutin {rutin.gun}
-              {bugunMu ? " · bugün sırada" : ""} · Blok {idx + 1}/{rutin.bloklar.length} · {blok.tur}
+              Günün ısınması · Blok {idx + 1}/{rutin.bloklar.length} · {blok.tur}
             </p>
             <h2 className="mt-0.5 text-[clamp(1.25rem,1.05rem+0.6vw,1.6rem)] font-semibold leading-tight">{blok.baslik}</h2>
             <p className="mt-1 text-sm text-muted">{blok.odak}</p>
@@ -260,13 +284,13 @@ function RutinOynatici({ rutin, bugunMu }: { rutin: RutinVerisi["rutinler"][numb
               </Link>
             </p>
           </div>
-          <div className="flex w-full max-w-[20rem] shrink-0 flex-col gap-2" role="group" aria-label="Rutin zamanlayıcı">
+          <div className="flex w-full max-w-[20rem] shrink-0 flex-col gap-2" role="group" aria-label="Isınma zamanlayıcısı">
             <div className="flex items-baseline justify-between text-sm tabular-nums">
               <span className="text-2xl font-semibold" data-blok-kalan>
                 {formatClock(kalan)}
               </span>
               <span className="text-muted">
-                Rutin {formatClock(Math.round(gecenToplam))} / {formatClock(rutinToplam)}
+                Isınma {formatClock(Math.round(gecenToplam))} / {formatClock(rutinToplam)}
               </span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-ink/10" aria-hidden>
@@ -277,7 +301,7 @@ function RutinOynatici({ rutin, bugunMu }: { rutin: RutinVerisi["rutinler"][numb
                 <ChevronLeft size={16} />
               </button>
               <button type="button" onClick={baslatDurdur} className="btn-primary h-9 flex-1 px-4 text-sm" data-rutin-baslat aria-pressed={acik}>
-                {acik ? <Pause size={15} /> : <Play size={15} />} {acik ? "Rutini duraklat" : bitti ? "Rutini yeniden çal" : "Rutini başlat"}
+                {acik ? <Pause size={15} /> : <Play size={15} />} {acik ? "Isınmayı duraklat" : bitti ? "Isınmayı yeniden çal" : "Isınmayı başlat"}
               </button>
               <button type="button" onClick={() => git(idx + 1, acik)} disabled={idx === rutin.bloklar.length - 1} className="btn-secondary h-9 w-9 !px-0" aria-label="Sonraki blok" title="Sonraki blok">
                 <ChevronRight size={16} />
@@ -291,7 +315,7 @@ function RutinOynatici({ rutin, bugunMu }: { rutin: RutinVerisi["rutinler"][numb
         </div>
         {bitti && (
           <p className="card border-ok/40 p-4 text-sm font-semibold text-ok" role="status">
-            <Check size={16} className="mr-1 inline" aria-hidden /> Rutin {rutin.gun} bitti. Sıradaki adım: 20 dakika seçtiğin teknik (aşağıda).
+            <Check size={16} className="mr-1 inline" aria-hidden /> Isınma bitti. Sıradaki adım: seçtiğin teknikler (aşağıda).
           </p>
         )}
         <TabPlayer
@@ -327,158 +351,119 @@ function RutinOynatici({ rutin, bugunMu }: { rutin: RutinVerisi["rutinler"][numb
             </button>
           </li>
         ))}
-        <li className="px-3 pt-2 text-xs text-muted">
-          Toplam {formatDk(rutin.dakika)} · {rutin.aciklama}
+        <li className="flex items-center justify-between gap-2 px-3 pt-2 text-xs text-muted">
+          <span>Toplam {formatDk(rutin.dakika)} · dört farklı ısınma</span>
+          <button type="button" onClick={onBaska} className="inline-flex items-center gap-1 font-semibold text-[color:var(--link)] hover:underline" data-baska-oner>
+            <RotateCcw size={12} aria-hidden /> Başka öner
+          </button>
         </li>
       </ol>
     </section>
   );
 }
 
-/** Teknik adımının dersleri: tekrar (son çalışılan), yeni (sıradaki), uygulama (bölüm sınavı ya da sonraki ders) */
-function teknikDersleri(dersler: TeknikDersi[], p: ReturnType<typeof useProgress>) {
-  const calisma = dersler.filter((d) => !d.sinav);
-  if (!calisma.length) return null;
-  const tamam = (d: TeknikDersi) => !!p.exercises[d.key]?.completed;
-  const ilkEksik = calisma.findIndex((d) => !tamam(d));
-  const yeni = ilkEksik < 0 ? calisma[calisma.length - 1] : calisma[ilkEksik];
-  // Tekrar: en son çalışılan ders; o da sıradaki dersse (ya da hiç yoksa) bir önceki ders
-  const son = [...calisma].filter((d) => p.exercises[d.key]?.lastPracticedAt).sort((a, b) => p.exercises[b.key].lastPracticedAt.localeCompare(p.exercises[a.key].lastPracticedAt))[0];
-  const tekrar = son && son.key !== yeni.key ? son : (calisma[calisma.indexOf(yeni) - 1] ?? null);
-  const sinav = dersler.find((d) => d.sinav && d.bolum === yeni.bolum);
-  const uygulama = sinav ?? calisma[calisma.indexOf(yeni) + 1] ?? null;
-  return { tekrar, yeni, odak: yeni, uygulama, bitti: calisma.filter(tamam).length, toplam: calisma.length };
+/** Kaldığın ders: en son çalıştığın ders (bitmediyse), bittiyse ondan sonraki ilk bitmemiş ders; hiç çalışmadıysan ilk ders */
+function kaldiginDers(dersler: TeknikDersi[], p: ReturnType<typeof useProgress>): { ders: TeknikDersi; durum: "kaldigin" | "siradaki" | "baslangic"; bitti: number } | null {
+  if (!dersler.length) return null;
+  const e = (d: TeknikDersi) => p.exercises[d.key];
+  const bitti = dersler.filter((d) => e(d)?.completed).length;
+  const son = dersler.filter((d) => e(d)?.lastPracticedAt).sort((a, b) => e(b).lastPracticedAt.localeCompare(e(a).lastPracticedAt))[0];
+  if (son && !e(son).completed) return { ders: son, durum: "kaldigin", bitti };
+  const bas = son ? dersler.indexOf(son) + 1 : 0;
+  const sonraki = [...dersler.slice(bas), ...dersler.slice(0, bas)].find((d) => !e(d)?.completed);
+  return { ders: sonraki ?? dersler[dersler.length - 1], durum: son ? "siradaki" : "baslangic", bitti };
 }
+const DURUM_ADI = { kaldigin: "Kaldığın yer", siradaki: "Sıradaki", baslangic: "Başlangıç" } as const;
 
-/** 2 · Teknik: öğrencinin kendi "Çalıştığım teknikler" listesi, o günün tekniği ve 20 dakikalık plan; her blok Teknik
- *  Egzersizler'deki derse götürür. Uygulama teknik önermez: liste boşsa önce liste kurulur. */
-function TeknikAdimi({ veri, teknikId, gorev, k, bugun }: { veri: RutinVerisi; teknikId: TeknikId | null; gorev: Gorev; k: ReturnType<typeof kurallar>; bugun: string | null }) {
+/** 2 · Teknik: istediğin kadar teknik seç; her teknik tek satır: kaldığın ders ve onu yeni pencerede açan bağlantı */
+function TeknikAdimi({ veri, secili, gorev, k, bugun }: { veri: RutinVerisi; secili: TeknikId[]; gorev: Gorev; k: ReturnType<typeof kurallar>; bugun: string | null }) {
   const p = useProgress();
-  const listem = useTeknikListem();
-  const [duzenle, setDuzenle] = useState(false);
-  const t = teknikId ? veri.teknikler.find((x) => x.id === teknikId) ?? null : null;
-  const d = t ? teknikDersleri(t.dersler, p) : null;
-  const ders = { tekrar: d?.tekrar, yeni: d?.yeni, odak: d?.odak, uygulama: d?.uygulama };
-  const baslar = TEKNIK_PLANI.map((_, i) => TEKNIK_PLANI.slice(0, i).reduce((n, a) => n + a.dakika, 0));
-  const benim = veri.teknikler.filter((x) => listem.includes(x.id));
-  const acik = duzenle || !benim.length;
-  const degistir = (id: TeknikId) => {
-    const yeni = listem.includes(id) ? listem.filter((x) => x !== id) : [...listem, id];
-    teknikListemYaz(yeni);
-    // Listeden çıkan teknik bugünün tekniğiyse bugünkü seçim kalkar
-    if (bugun && id === teknikId && !yeni.includes(id)) teknikSec(bugun, null);
-  };
-  const cip = (on: boolean) => `rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${on ? "border-accent bg-accent text-accent-ink" : "border-ink/10 bg-ink/[0.05] hover:bg-ink/10"}`;
+  const defter = useDefter();
+  const gun = bugun ? gunler(p, defter).get(bugun) : undefined;
+  const satirlar = veri.teknikler.filter((t) => secili.includes(t.id));
+  const degistir = (id: TeknikId) => bugun && teknikleriYaz(bugun, secili.includes(id) ? secili.filter((x) => x !== id) : [...secili, id]);
+  const dk = (id: TeknikId) => Math.floor((teknik(id)?.kurslar ?? []).reduce((n, c) => n + (gun?.kurs[c] ?? 0), 0) / 60);
   return (
     <section id="teknik" className="scroll-mt-24 space-y-5" aria-labelledby="teknik-baslik" data-teknik-adimi>
-      <AdimBasligi no={2} id="teknik-baslik" baslik={t ? `Teknik: ${t.ad}` : "Teknik"} sure={`${k.teknikDk} dk`} tamam={gorev.tamam}>
-        Çalıştığın teknikleri sen seçersin; her gün bu listeden birini işaretle, seçimin ertesi gün de kalır. Yirmi dakika dört kısa
-        bloğa bölünür ve her blok seni Teknik Egzersizler&apos;deki derse götürür. Süre o kursun derslerinde, tab çalarken ölçülür.
+      <AdimBasligi no={2} id="teknik-baslik" baslik="Teknik" sure={`${k.teknikDk} dk`} tamam={gorev.tamam}>
+        Bugün çalışacağın teknikleri seç, istediğin kadar; seçimin ertesi gün de kalır. Her tekniğin yanında kaldığın ders var,
+        &quot;Aç&quot; onu Teknik Egzersizler&apos;de yeni pencerede açar. Seçtiğin tekniklerde toplam {k.teknikDk} dakika görevi tamamlar.
       </AdimBasligi>
 
-      <div className="card p-4 sm:p-5" data-teknik-listem>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-[13px] font-semibold text-muted">{acik ? "Çalışacağın teknikleri seç (istediğin kadar)" : "Çalıştığım teknikler · bugün hangisi?"}</p>
-          {benim.length > 0 && (
-            <button type="button" onClick={() => setDuzenle(!duzenle)} className="text-sm font-semibold text-[color:var(--link)] hover:underline" data-liste-duzenle>
-              {duzenle ? "Bitti" : "Listeyi düzenle"}
-            </button>
-          )}
-        </div>
-        {acik ? (
-          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Çalıştığım teknikler">
-            {veri.teknikler.map((x) => {
-              const on = listem.includes(x.id);
-              return (
-                <button key={x.id} type="button" aria-pressed={on} onClick={() => degistir(x.id)} className={cip(on)} data-liste-teknik={x.id}>
-                  {on ? <Check size={13} strokeWidth={3} className="mr-1 inline" aria-hidden /> : <Plus size={13} className="mr-1 inline" aria-hidden />}
-                  {x.ad}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Bugünkü teknik">
-            {benim.map((x) => (
-              <button key={x.id} type="button" role="radio" aria-checked={x.id === teknikId} disabled={!bugun} onClick={() => bugun && teknikSec(bugun, x.id)} className={cip(x.id === teknikId)} data-teknik={x.id}>
+      <div className="card p-4 sm:p-5" data-teknik-sec>
+        <p className="text-[13px] font-semibold text-muted">Teknik ekle ya da çıkar</p>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Bugünkü teknikler">
+          {veri.teknikler.map((x) => {
+            const on = secili.includes(x.id);
+            return (
+              <button
+                key={x.id}
+                type="button"
+                aria-pressed={on}
+                disabled={!bugun}
+                onClick={() => degistir(x.id)}
+                data-teknik={x.id}
+                className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${on ? "border-accent bg-accent text-accent-ink" : "border-ink/10 bg-ink/[0.05] hover:bg-ink/10"}`}
+              >
+                {on ? <Check size={13} strokeWidth={3} className="mr-1 inline" aria-hidden /> : <Plus size={13} className="mr-1 inline" aria-hidden />}
                 {x.ad}
               </button>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
 
-      {!t ? (
-        <p className="card p-5 text-sm text-muted" role="status">
-          {benim.length ? "Yukarıdaki listenden bugünkü tekniği seç; 20 dakikalık plan burada açılır." : "Önce çalışacağın teknikleri seç, sonra bugünkü tekniği işaretle."}
-        </p>
-      ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <ol className="card divide-y divide-ink/[0.08] p-2" aria-label="20 dakikalık plan">
-            {TEKNIK_PLANI.map((a, i) => {
-              const x = ders[a.id];
-              return (
-                <li key={a.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 p-3 sm:flex-nowrap sm:p-4" data-plan={a.id}>
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink/[0.08] text-sm font-semibold">{i + 1}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-semibold">{a.ad}</span>
-                      <span className="text-sm tabular-nums text-muted">
-                        {a.dakika} dk · {baslar[i]}–{baslar[i] + a.dakika}. dk
+      {satirlar.length ? (
+        <ul className="card divide-y divide-ink/[0.08] p-2" aria-label="Bugünkü teknikler ve kaldığın dersler">
+          {satirlar.map((t) => {
+            const kd = kaldiginDers(t.dersler, p);
+            return (
+              <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 sm:flex-nowrap" data-teknik-satiri={t.id}>
+                <span className="w-44 shrink-0 font-semibold">{t.ad}</span>
+                <span className="min-w-0 flex-1 truncate text-sm">
+                  {kd ? (
+                    <>
+                      <span className="text-muted">
+                        {DURUM_ADI[kd.durum]} · {kd.ders.sinav ? "Sınav" : `Ders ${kd.ders.kod}`} ·{" "}
                       </span>
-                    </p>
-                    <p className="mt-0.5 text-sm text-muted">{a.nasil}</p>
-                    {x ? (
-                      <p className="mt-1.5 text-sm">
-                        <span className="text-muted">{x.sinav ? "Sınav" : `Ders ${x.kod}`} · </span>
-                        <Link href={x.href} className="font-semibold text-[color:var(--link)] hover:underline">
-                          {x.ad}
-                        </Link>
-                      </p>
-                    ) : (
-                      <p className="mt-1.5 text-sm text-muted">{a.id === "tekrar" ? "İlk gün: tekrar yok, bu süreyi yeni derse ekle." : "Kursun son dersi: kursun tamamını baştan sona çal."}</p>
-                    )}
-                  </div>
-                  {x && (
-                    <Link href={x.href} className="btn-secondary h-9 shrink-0 px-4 text-sm" aria-label={`${a.ad}: ${x.ad} dersini aç`}>
-                      Aç <ChevronRight size={14} aria-hidden />
-                    </Link>
+                      <span className="font-semibold">{kd.ders.ad}</span>
+                      <span className="text-muted">
+                        {" "}
+                        · {kd.bitti}/{t.dersler.length} ders tamam
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-muted">Bu teknikte tablı ders yok.</span>
                   )}
-                </li>
-              );
-            })}
-          </ol>
-
-          <aside className="card flex h-fit flex-col gap-4 p-5" aria-label="Teknik ilerlemesi">
-            <div>
-              <p className="text-[13px] font-semibold text-muted">Bugün {t.ad}</p>
-              <p className="mt-1 text-3xl font-semibold tabular-nums">
-                {Math.min(gorev.deger, gorev.hedef)}
-                <span className="text-lg text-muted"> / {gorev.hedef} dk</span>
-              </p>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10" aria-hidden>
-                <div className={`h-full rounded-full ${gorev.tamam ? "bg-ok" : "bar-fill"}`} style={{ width: `${Math.min(100, (gorev.deger / gorev.hedef) * 100)}%` }} />
-              </div>
-            </div>
-            {d?.yeni && (
-              <Link href={d.yeni.href} className="btn-primary h-11 px-5 text-[15px]" data-teknik-basla>
-                <Play size={15} aria-hidden /> Teknik Egzersizler&apos;de başla
-              </Link>
-            )}
-            <p className="text-sm text-muted">
-              Sıradaki ders: <span className="font-semibold text-text">{d?.yeni.ad}</span>
-              {d ? ` · bu teknikte ${d.bitti}/${d.toplam} ders tamam` : ""}
-            </p>
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <Link href={t.href} className="metin-bag">
-                Kursun tamamı
-              </Link>
-              <Link href="/elektro" className="metin-bag">
-                Bütün teknikler
-              </Link>
-            </p>
-          </aside>
-        </div>
+                </span>
+                <span className="shrink-0 text-sm tabular-nums text-muted">bugün {dk(t.id)} dk</span>
+                {kd && (
+                  <a href={kd.ders.href} target="_blank" rel="noopener" className="btn-primary h-9 shrink-0 px-4 text-sm" aria-label={`${t.ad}: ${kd.ders.ad} dersini yeni pencerede aç`} data-teknik-ac>
+                    Aç <ExternalLink size={13} aria-hidden />
+                  </a>
+                )}
+                <a href={t.href} target="_blank" rel="noopener" className="shrink-0 text-sm font-semibold text-[color:var(--link)] hover:underline" aria-label={`${t.ad} kursunu yeni pencerede aç`}>
+                  Kurs
+                </a>
+              </li>
+            );
+          })}
+          <li className="flex items-center justify-between gap-3 px-3 py-3 text-sm">
+            <span className="text-muted">Bugün seçtiğin tekniklerde</span>
+            <span className="flex min-w-40 items-center gap-2 tabular-nums">
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/10" aria-hidden>
+                <span className={`block h-full rounded-full ${gorev.tamam ? "bg-ok" : "bar-fill"}`} style={{ width: `${Math.min(100, (gorev.deger / gorev.hedef) * 100)}%` }} />
+              </span>
+              <span className="font-semibold">
+                {Math.min(gorev.deger, gorev.hedef)}/{gorev.hedef} dk
+              </span>
+            </span>
+          </li>
+        </ul>
+      ) : (
+        <p className="card p-5 text-sm text-muted" role="status">
+          Yukarıdan bugün çalışacağın teknikleri seç; her biri kaldığın dersle burada bir satır olarak görünür.
+        </p>
       )}
     </section>
   );
@@ -608,6 +593,7 @@ function SarkiAdimi({ gorev, k, bugun }: { gorev: Gorev; k: ReturnType<typeof ku
                     <span className="block truncate text-sm font-semibold">{x.baslik}</span>
                     <span className="block truncate text-xs text-muted">{x.altBaslik}</span>
                   </span>
+                  {ac(x, "btn-secondary h-7 shrink-0 px-2.5 text-xs", <>{disKayit(x.id) ? "Songsterr" : "Aç"} <ExternalLink size={11} aria-hidden /></>)}
                   <button type="button" onClick={() => defterIsle((v) => durumAyarla(v, bilgi(x), "devam"))} className="shrink-0 text-xs font-semibold text-[color:var(--link)] hover:underline">
                     Bugün çalış
                   </button>

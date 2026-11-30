@@ -87,10 +87,10 @@ export const DEFAULT_SITE_TEXTS: SiteTexts = {
   hero: {
     eyebrow: "Her Gün",
     title: "Bugün Ne Çalışmalı?",
-    text: "10–15 dakika günlük ısınma, 20 dakika seçtiğin tek teknik, sonra kendi şarkıların. Hepsi metronomla.",
+    text: "10 dakika ısınma, 20 dakika seçtiğin teknikler, sonra kendi şarkıların. Hepsi metronomla.",
     guides: [
-      { slug: "gunluk-rutin", href: "/rutin", title: "Günlük Rutin", text: "Üç farklı 15 dakikalık ısınma (Gün A, B, C): bloklar zamanlayıcıyla sırayla açılır.", button: "Başla" },
-      { slug: "kromatik-isinma", title: "Kromatik Isınma", text: "Permütasyon, örümcek, tel atlama, pena, legato, bend, gam, arpej ve akor ısınmaları.", button: "Aç" },
+      { slug: "gunluk-rutin", href: "/rutin", title: "Günlük Rutin", text: "Her gün dört farklı ısınma (10 dk), seçtiğin tekniklerde kaldığın ders ve kendi şarkıların.", button: "Başla" },
+      { slug: "kromatik-isinma", title: "Isınma Kütüphanesi", text: "Permütasyon, örümcek, tel atlama, pena, legato, bend, gam, arpej ve akor ısınmaları.", button: "Aç" },
     ],
   },
   chordCard: { eyebrow: "Akorlar", title: "Akorları Sapın Her Yerinde Çal", text: "Akor nasıl oluşur, CAGED ile beş pozisyon, akor türleri ve pozisyon geçişleri.", button: "Akorlara Başla", slug: "akorlar" },

@@ -12,7 +12,6 @@ import { kursSimgesi, seviyeSimgesi, yerSimgesi, yolSimgesi, type SimgeRengi } f
 import SongsterrBag from "@/components/SongsterrBag";
 import { defterIsle, kayitAc, songsterrKaydi, useDefter } from "@/lib/defter";
 import { gununTeknikleri, useTeknikSecimi } from "@/lib/gunun-teknikleri";
-import { gununRutini } from "@/content/rutin";
 import SimgeIzgarasi, { type IzgaraOgesi } from "./SimgeIzgarasi";
 import UygulamaSimgesi from "./UygulamaSimgesi";
 import IlerlemeHalkasi from "./IlerlemeHalkasi";
@@ -126,8 +125,8 @@ export default function AnaSayfa({
         eylemler={
           <>
             <HapBag href={sifirdan ? "/calis/sifirdan-baslangic-rehberi" : "/rutin"}>{sifirdan ? "Başlayın" : "Günlük Rutin"}</HapBag>
-            <HapBag href="/nasil-calismaliyim" ikincil>
-              Seviyenizi Bulun
+            <HapBag href="/elektro" ikincil>
+              Teknik Egzersizler
             </HapBag>
           </>
         }
@@ -190,8 +189,8 @@ export default function AnaSayfa({
         eylemler={
           <>
             <HapBag href="/seviye">Daha Fazla Bilgi</HapBag>
-            <HapBag href="/nasil-calismaliyim" ikincil>
-              Seviyenizi Bulun
+            <HapBag href="/seviye/L1" ikincil>
+              L1&apos;den Başla
             </HapBag>
           </>
         }
@@ -327,11 +326,11 @@ export default function AnaSayfa({
             <Doseme
               simge={yerSimgesi("rutin")}
               baslik="Günlük Rutin"
-              alt="10–15 dakika ısınma, 20 dakika teknik ve bir şarkı. Üç rutin sırayla döner, hepsi metronomla."
-              not="Rutin A · B · C"
+              alt="10 dakika ısınma, 20 dakika seçtiğin teknikler ve kendi şarkıların. Isınmalar her gün değişir, hepsi metronomla."
+              not="Isınma · Teknik · Şarkı"
               baglar={[
                 { href: "/rutin", label: "Başlayın" },
-                { href: "/calis/kromatik-isinma", label: "Kromatik Isınma" },
+                { href: "/calis/kromatik-isinma", label: "Isınma Kütüphanesi" },
               ]}
             />
           )}
@@ -441,7 +440,7 @@ function GorevSeridi({ oyun }: { oyun?: OyunVeri }) {
       <div className={ic}>
         <span className="font-semibold">Bugün</span>
         <Link href="/rutin" className="rounded-full border border-ink/15 px-2.5 py-0.5 text-[13px] font-semibold transition hover:border-ink/30" data-gunun-rutini>
-          Rutin {gununRutini(bugun).gun}
+          Günlük Rutin
         </Link>
         {gv.map((g) => (
           <Link key={g.ad} href={g.href} className="flex items-center gap-2 rounded-full transition hover:underline hover:underline-offset-2">

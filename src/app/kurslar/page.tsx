@@ -33,9 +33,6 @@ export default async function CatalogPage() {
         alt={`${kartlar.length} kurs, ${ders} ders. Hiçbiri kilitli değil: günlük rutinle ısın, sonra istediğin tekniğe doğrudan geç.`}
       >
         <HapBag href="/rutin">Günlük Rutin</HapBag>
-        <HapBag href="/nasil-calismaliyim" ikincil>
-          Seviyenizi Bulun
-        </HapBag>
         <MetinBag href="/seviye" buyuk>
           Seviye Yolu
         </MetinBag>
@@ -44,9 +41,9 @@ export default async function CatalogPage() {
         <Link href="/rutin" data-renk={kursSimgesi("gunluk-rutin").renk} className="card renkli-kart yukselen mb-8 flex items-center gap-4 p-4 pt-5" data-rutin-karti>
           <UygulamaSimgesi simge={kursSimgesi("gunluk-rutin")} boyut={44} />
           <span className="min-w-0 flex-1">
-            <span className="eyebrow">Her gün · 10–15 dk</span>
+            <span className="eyebrow">Her gün · 10 dk ısınma</span>
             <span className="block text-lg font-semibold">Günlük Rutin</span>
-            <span className="block text-sm text-muted">Üç farklı ısınma (A, B, C) zamanlayıcıyla; sonra 20 dk teknik ve bir şarkı. Hepsi metronomla.</span>
+            <span className="block text-sm text-muted">Her gün dört farklı ısınma zamanlayıcıyla; sonra 20 dk seçtiğin teknikler ve kendi şarkıların. Hepsi metronomla.</span>
           </span>
           <ArrowRight size={18} className="shrink-0 text-accent" />
         </Link>

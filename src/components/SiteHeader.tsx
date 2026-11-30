@@ -8,7 +8,6 @@ import { SITE } from "@/config/site";
 import UygulamaSimgesi from "./site/UygulamaSimgesi";
 import SongsterrBag from "./SongsterrBag";
 import { yerSimgesi, type SimgeTanim } from "@/lib/simge";
-import { RIG_SIMGESI } from "./rig/simge";
 
 /** songsterr: bağlantı Şarkı Kütüphanesini (Songsterr) uygulama içi pencerede açar; href yalnız web'de yedek */
 type Bag = { href: string; label: string; songsterr?: boolean };
@@ -36,29 +35,29 @@ export const MENULER: Menu[] = [
     label: "Gitar Çalış",
     href: "/kurslar",
     active: (p) => ["/calis", "/akustik", "/elektro", "/kurslar", "/nasil-calismaliyim", "/seviye", "/sarkilar/dogaclama", "/rutin"].some((x) => p.startsWith(x)) && !p.startsWith("/calis/armoni"),
+    // 30.11.2026 sadeleştirme: her gün açılan Günlük Rutin en başta; bir sütun başlığı ile içindeki bağlantı aynı adı taşımaz;
+    // "Nasıl Çalışmalıyım?" Seviye Yolu ile aynı işi yapıyordu (sayfa /seviye'ye yönlenir).
     buyuk: [
+      { href: "/rutin", label: "Günlük Rutin", simge: yerSimgesi("rutin") },
       { href: "/kurslar", label: "Tüm Kurslar", simge: yerSimgesi("kurslar") },
       { href: "/seviye", label: "Seviye Yolu", simge: yerSimgesi("seviye") },
     ],
     sutunlar: [
       {
-        // Elektro Gitar başlığı altında "Teknik Egzersizler" = /elektro (12 tekniğin sayfası). Arda, 24.11: teknikler menüde tek tek değil.
-        // Başlık bağlantısız: aynı sayfaya iki seçenek olmasın (menuDenetle).
-        baslik: "Elektro Gitar",
+        // "Teknik Egzersizler" = /elektro (yalnız 12 elektro teknik kursu). Arda, 24.11: teknikler menüde tek tek değil.
+        baslik: "Teknik",
         items: [
           { href: "/elektro", label: "Teknik Egzersizler" },
-          // W5: Sıfırdan Başlangıç ve Akor Yolu arşivde; yerlerine Akorlar ve Günlük Rutin. Akustik Gitar sütunu arşivde.
           { href: "/calis/akorlar", label: "Akorlar" },
-          { href: "/rutin", label: "Günlük Rutin" },
+          { href: "/calis/kromatik-isinma", label: "Isınma Kütüphanesi" },
         ],
       },
       {
-        baslik: "Müzisyenlik",
+        baslik: "Müzik ve Stil",
         items: [
           { href: "/calis/gf-stiller", label: "Stiller" },
-          { href: "/calis/gf-ekler", label: "Müzisyenlik" },
+          { href: "/calis/gf-ekler", label: "Müzisyenlik Dersleri" },
           { href: "/sarkilar/dogaclama", label: "Doğaçlama Çal" },
-          { href: "/nasil-calismaliyim", label: "Nasıl Çalışmalıyım?" },
         ],
       },
     ],
@@ -125,24 +124,12 @@ export const MENULER: Menu[] = [
       // Metronom ve Nota Testi aynı sayfanın (/araclar) iki çapasıydı: tek "Pratik Araçları" bağlantısı
       { href: "/araclar", label: "Pratik Araçları", simge: yerSimgesi("metronom") },
       { href: "/kutuphane", label: "Tab Oynatıcı ve Dosyalarım", simge: yerSimgesi("kutuphane") },
-      { href: "/oynatici", label: "Tabla Keşfet", simge: yerSimgesi("oynatici") },
+      { href: "/oynatici", label: "Tab Arşivi", simge: yerSimgesi("oynatici") },
     ],
-    sutunlar: [
-      {
-        baslik: "Ayrıca",
-        items: [{ href: "/sap-gezgini", label: "Sap Gezgini" }],
-      },
-    ],
-  },
-  {
-    id: "rig",
-    label: "Rig'im",
-    href: "/rig",
-    active: (p) => p.startsWith("/rig"),
-    // "Sinyal zinciri" (/rig) ve "Ekipman kitaplığı" (/rig#kitaplik) aynı sayfaydı: tek "Rig'im" bağlantısı
-    buyuk: [{ href: "/rig", label: "Rig'im", simge: RIG_SIMGESI }],
+    // Sap Gezgini yalnız Teori menüsünde (aynı sayfa iki menüde olmasın)
     sutunlar: [],
   },
+  // Rig'im (30.11.2026, Arda: "şimdilik gizle, pasif"): menüden kalktı; kod ve kayıtlar duruyor (src/components/rig/, gf-rig).
   {
     id: "profil",
     label: "Profil",
@@ -150,12 +137,8 @@ export const MENULER: Menu[] = [
     active: (p) => p.startsWith("/profil") || p.startsWith("/marka"),
     // Profil sayfasının bölümleri (görevler, madalyalar, Şarkılarım, Görünüm) aynı sayfada: tek "Profil" bağlantısı.
     buyuk: [{ href: "/profil", label: "Profil", simge: yerSimgesi("profil") }],
-    sutunlar: [
-      {
-        baslik: "GuitarFlex",
-        items: [{ href: "/marka", label: "Marka" }],
-      },
-    ],
+    // Marka sayfası alt bilgide
+    sutunlar: [],
   },
 ];
 

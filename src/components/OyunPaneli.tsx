@@ -9,7 +9,6 @@ import { today, useProgress } from "@/lib/progress";
 import { KADEMELER, dersKademesi, gorevler, gunler, kademeMetali, kurallar, olculer, seri, type KursYapisi, type OyunVeri } from "@/lib/oyun";
 import { useDefter } from "@/lib/defter";
 import { gununTeknikleri, useTeknikSecimi } from "@/lib/gunun-teknikleri";
-import { gununRutini } from "@/content/rutin";
 
 const KATEGORI: Record<string, string> = {
   streak: "Seri",
@@ -39,7 +38,6 @@ export default function OyunPaneli({ oyun, kurslar }: { oyun: OyunVeri; kurslar:
   const secim = useTeknikSecimi();
   const tarih = today();
   const k = kurallar(kural, tarih);
-  const rutin = gununRutini(tarih);
   const bugun = gorevler(gunler(p, defter).get(tarih), kural, gununTeknikleri(secim, tarih), tarih);
   const s = seri(p, kural, defter, (t) => gununTeknikleri(secim, t));
   const olcu = useMemo(() => olculer(p, kurslar, kural, defter, (t) => gununTeknikleri(secim, t)), [p, kurslar, kural, defter, secim]);
@@ -85,7 +83,7 @@ export default function OyunPaneli({ oyun, kurslar }: { oyun: OyunVeri; kurslar:
                     <li key={a.ad} className="flex items-center justify-between gap-2">
                       <span className={a.tamam ? "font-semibold text-ok" : ""}>{a.ad}</span>
                       <span className="tabular-nums">
-                        {Math.min(a.dk, a.hedefDk)}/{a.hedefDk} dk
+                        {a.hedefDk ? `${Math.min(a.dk, a.hedefDk)}/${a.hedefDk}` : a.dk} dk
                       </span>
                     </li>
                   ))}
@@ -98,7 +96,7 @@ export default function OyunPaneli({ oyun, kurslar }: { oyun: OyunVeri; kurslar:
           ))}
         </div>
         <p className="mt-3 text-xs text-muted">
-          Günlük hedef: ısınma {k.isinmaDk}–15 dk (bugün Rutin {rutin.gun} · {rutin.ad}), sonra seçtiğin tek teknikte {k.teknikDk} dk (Teknik Egzersizler&apos;deki o kursun derslerinde) ve kalan sürede {k.sarkiHedef} şarkı (≥ {k.sarkiDk} dk: Şarkı Kütüphanesi, kendi dosyaların ya da Çalışma Defteri&apos;ne yazdığın Songsterr süresi). Hepsi metronomla. Tekniği Günlük Rutin sayfasından değiştirebilirsin.
+          Günlük hedef: {k.isinmaDk} dk ısınma (Günlük Rutin&apos;in önerdiği dört ısınma ya da Isınma Kütüphanesi dersleri), sonra seçtiğin tekniklerde toplam {k.teknikDk} dk (Teknik Egzersizler&apos;deki o kursların derslerinde) ve kalan sürede {k.sarkiHedef} şarkı (≥ {k.sarkiDk} dk: kendi şarkıların, Şarkı Kütüphanesi ya da Çalışma Defteri&apos;ne yazdığın Songsterr süresi). Hepsi metronomla. Teknikleri Günlük Rutin sayfasından seçersin.
         </p>
       </section>
 

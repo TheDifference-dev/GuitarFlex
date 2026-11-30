@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { BookText, Check, ChevronDown, FileText, ListTree, ListVideo, PlayCircle, Sparkles } from "lucide-react";
-import type { Course, Lesson, Section } from "@/content/types";
+import type { Chapter, Course, Lesson, Section } from "@/content/types";
 import { lessonKey } from "@/content/courses";
 import { chapterLevels, isAcoustic } from "@/content/seviyeler";
 import SeviyeRozeti from "./SeviyeRozeti";
@@ -67,6 +67,27 @@ function ExamRow({ section: s, href, done, onClick }: { section: Section; href?:
       {govde}
     </div>
   );
+}
+
+/**
+ * Aynı adı taşıyan ardışık, tek dersli alt bölümler (GuitarBear iskeletinde ör. Slide 1.1–1.4 "Tek Tel Tüm Parmaklar ile
+ * Slide Uygulamaları") kurs sayfasında tek başlık altında toplanır: başlık bir kez, kod aralığıyla ("1.1–1.4"); her ders
+ * kartı kendi alt bölüm kodunu taşır. Veri (iskelet) değişmez; yalnız görünüm. Sınav alt bölümü hep ayrıdır.
+ */
+function altBolumGruplari(chapters: Chapter[]): Chapter[][] {
+  const out: Chapter[][] = [];
+  for (const c of chapters) {
+    const son = out[out.length - 1];
+    const tekli = (x: Chapter) => x.lessons.length === 1 && !sinavBolumu(x);
+    if (son && tekli(c) && son.every(tekli) && son[0].title === c.title) son.push(c);
+    else out.push([c]);
+  }
+  return out;
+}
+/** Kenar çubuğundaki alt bölüm adı: bölümde aynı ad tekrar ediyorsa (ve tek ders varsa) dersin adı */
+function gorunenAd(s: Section, c: Chapter): string {
+  const tekrar = s.chapters.filter((x) => x.title === c.title).length > 1;
+  return tekrar && c.lessons.length === 1 ? c.lessons[0].title : c.title;
 }
 
 export default function CourseView({ course, kurslar = [], aile }: { course: Course; kurslar?: SeciciKurs[]; aile: KursAilesi }) {
@@ -207,7 +228,7 @@ export default function CourseView({ course, kurslar = [], aile }: { course: Cou
                         className={`flex items-center gap-2 rounded-lg px-2 py-1 text-xs transition ${done ? "text-ok" : "text-text/90"} ${altAktif ? "bg-ink/[0.08] font-semibold" : ""} hover:bg-ink/[0.06]`}
                       >
                         <span className="w-7 shrink-0 font-semibold">{c.code}</span>
-                        <span className="flex-1 truncate">{c.title}</span>
+                        <span className="flex-1 truncate">{gorunenAd(s, c)}</span>
                         <span className="shrink-0 text-muted">{c.lessons.length} ders</span>
                       </a>
                     );
@@ -339,18 +360,20 @@ export default function CourseView({ course, kurslar = [], aile }: { course: Cou
                 {bolumMeta(sec)}
               </span>
             </div>
-          {sec.chapters.map((c) => {
-            const total = Math.round(c.lessons.reduce((sum, l) => sum + l.minutes, 0) * 10) / 10;
+          {altBolumGruplari(sec.chapters).map((g) => {
+            const c = g[0];
+            const total = Math.round(g.flatMap((x) => x.lessons).reduce((sum, l) => sum + l.minutes, 0) * 10) / 10;
+            const seviyeler = [...new Set(g.flatMap((x) => chapterLevels(x)))];
             return (
               <section key={c.code} id={`bolum-${c.code}`} className="scroll-mt-28 space-y-4 lg:scroll-mt-20">
                 <div className="flex items-center gap-3 border-b border-line/70 pb-3">
-                  <span className="rounded-full bg-accent/15 px-3 py-0.5 text-xs font-semibold text-accent">{sinavBolumu(c) ? "Sınav" : c.code}</span>
+                  <span className="rounded-full bg-accent/15 px-3 py-0.5 text-xs font-semibold text-accent">{sinavBolumu(c) ? "Sınav" : g.length > 1 ? `${c.code}–${g[g.length - 1].code}` : c.code}</span>
                   <h2 className="flex-1 text-lg font-semibold">{c.title}</h2>
-                  {badges && chapterLevels(c).map((lv) => <SeviyeRozeti key={lv} level={lv} />)}
+                  {badges && seviyeler.map((lv) => <SeviyeRozeti key={lv} level={lv} />)}
                   <span className="text-sm font-medium text-muted">{total} dk</span>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {c.lessons.map((l) => {
+                  {g.flatMap((ch) => ch.lessons.map((l) => [ch, l] as const)).map(([ch, l]) => {
                     const ep = p.exercises[lessonKey(course.slug, l.id)];
                     const target = l.minutes * 60;
                     const done = Math.min(ep?.totalSeconds ?? 0, target);
@@ -359,7 +382,9 @@ export default function CourseView({ course, kurslar = [], aile }: { course: Cou
                     return (
                       <div
                         key={l.id}
-                        className={`card group relative block overflow-hidden p-4 transition duration-300 hover:-translate-y-0.5 hover:border-ink/15 ${ep?.completed ? "border-ok/40" : siradaki?.l === l ? "border-accent/60 pt-7" : ""}`}
+                        // Birleşik başlık altındaki sonraki alt bölümlerin çapası kartın kendisi (kenar çubuğu buraya kayar)
+                        id={g.length > 1 && ch !== c ? `bolum-${ch.code}` : undefined}
+                        className={`card group relative block scroll-mt-28 overflow-hidden p-4 transition duration-300 hover:-translate-y-0.5 hover:border-ink/15 lg:scroll-mt-20 ${ep?.completed ? "border-ok/40" : siradaki?.l === l ? "border-accent/60 pt-7" : ""}`}
                       >
                         {siradaki?.l === l && (
                           <span className="absolute left-3 top-0 z-10 rounded-b-lg bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-ink">Sıradaki</span>
@@ -375,7 +400,8 @@ export default function CourseView({ course, kurslar = [], aile }: { course: Cou
                             </h3>
                             <span className="flex shrink-0 items-center gap-1.5">
                               {/* Alt bölümünden farklı seviyedeki ders: seviyesi kartta yazar (rozet alt bölüm başlığında) */}
-                              {badges && l.level && l.level !== c.level && (
+                              {g.length > 1 && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-accent">{ch.code}</span>}
+                              {badges && l.level && l.level !== ch.level && (
                                 <span className="rounded-full border border-ink/10 bg-ink/[0.06] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-text/90" title="Dersin seviyesi">
                                   {l.level}
                                 </span>

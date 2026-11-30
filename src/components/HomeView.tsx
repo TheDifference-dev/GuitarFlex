@@ -75,7 +75,7 @@ export default function HomeView({ texts, courses, songs = "elektro", eyebrow }:
         kirinti={[{ label: bolum }, { label: "Teknik Egzersizler" }]}
         ust={bolum}
         baslik={songs === "akustik" ? "Akustik Gitar Teknikleri" : "Gitar Teknik Egzersizleri"}
-        alt={songs === "akustik" ? "Bir rehberle sırayla ilerle ya da istediğin tekniğe doğrudan geç. Hiçbir ders kilitli değil." : "Her gün 10–15 dakikalık ısınma, sonra 20 dakika teknik ve bir şarkı. Hiçbir ders kilitli değil."}
+        alt={songs === "akustik" ? "Bir rehberle sırayla ilerle ya da istediğin tekniğe doğrudan geç. Hiçbir ders kilitli değil." : "Her gün 10 dakika ısınma, sonra 20 dakika teknik ve bir şarkı. Hiçbir ders kilitli değil."}
       >
         {texts.hero.guides[0] && <HapBag href={texts.hero.guides[0].href ?? `/calis/${texts.hero.guides[0].slug}`}>{texts.hero.guides[0].title}</HapBag>}
         <MetinBag href="/kurslar" buyuk>

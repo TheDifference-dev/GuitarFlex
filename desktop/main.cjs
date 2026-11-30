@@ -219,7 +219,7 @@ function buildMenu() {
       label: "Git",
       submenu: [
         { label: "Ana sayfa", accelerator: "CmdOrCtrl+1", click: () => go("/") },
-        // Üst gezinmedeki menülerle aynı sıra: Gitar Çalış, Teori, Şarkı Kütüphanesi, Çalışma Defteri, Araçlar, Rig'im, Profil.
+        // Üst gezinmedeki menülerle aynı sıra: Gitar Çalış, Teori, Şarkı Kütüphanesi, Çalışma Defteri, Araçlar, Profil.
         // "Şarkılarla Öğren" artık Şarkı Kütüphanesi › Rehber Şarkılar (eski kısayol Ctrl+3 Şarkı Kütüphanesi'ne gider).
         { label: "Tüm Kurslar", click: () => go("/kurslar") },
         // W5: Akustik Egzersizler arşivde (Ctrl+8 Günlük Rutin'e gider)
@@ -237,7 +237,6 @@ function buildMenu() {
         { label: "Çalışma Defteri", accelerator: "CmdOrCtrl+D", click: () => go("/defter") },
         { label: "Araçlar", accelerator: "CmdOrCtrl+5", click: () => go("/araclar") },
         { label: "Tabla Keşfet", accelerator: "CmdOrCtrl+6", click: () => go("/oynatici") },
-        { label: "Rig'im", click: () => go("/rig") },
         { label: "Profil", accelerator: "CmdOrCtrl+2", click: () => go("/profil") },
         { type: "separator" },
         { label: "Geri", accelerator: "Alt+Left", click: () => win?.webContents.navigationHistory.goBack() },
@@ -268,6 +267,37 @@ function buildMenu() {
   ]);
 }
 
+// Yeni pencere istekleri (target="_blank", ör. Günlük Rutin'deki "Aç"): uygulama içi adres ayrı bir GuitarFlex penceresinde
+// açılır (aynı oturum, aynı ilerleme kaydı); uygulama dışı bağlantılar varsayılan tarayıcıda. Açılan pencere de aynı kuralı izler.
+function pencereKurallari(wc) {
+  wc.setWindowOpenHandler(({ url }) => {
+    if (baseUrl && url.startsWith(baseUrl))
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          width: 1280,
+          height: 860,
+          minWidth: 900,
+          minHeight: 600,
+          backgroundColor: temaKoyuMu() ? "#000000" : "#FFFFFF",
+          title: APP_NAME,
+          icon: fs.existsSync(ICON) ? ICON : undefined,
+          autoHideMenuBar: true,
+          webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, preload: PRELOAD },
+        },
+      };
+    shell.openExternal(url);
+    return { action: "deny" };
+  });
+  wc.on("will-navigate", (e, url) => {
+    if (baseUrl && !url.startsWith(baseUrl)) {
+      e.preventDefault();
+      shell.openExternal(url);
+    }
+  });
+  wc.on("did-create-window", (yeni) => pencereKurallari(yeni.webContents));
+}
+
 // yeniden: sunucu zaten çalışırken (ör. küçük metronomdan "ana pencereye dön") ana pencereyi yeniden aç
 async function createWindow(yeniden = false) {
   win = new BrowserWindow({
@@ -284,17 +314,7 @@ async function createWindow(yeniden = false) {
   });
   Menu.setApplicationMenu(buildMenu());
 
-  // Uygulama dışı bağlantılar varsayılan tarayıcıda açılsın.
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (!baseUrl || !url.startsWith(baseUrl)) shell.openExternal(url);
-    return { action: "deny" };
-  });
-  win.webContents.on("will-navigate", (e, url) => {
-    if (baseUrl && !url.startsWith(baseUrl)) {
-      e.preventDefault();
-      shell.openExternal(url);
-    }
-  });
+  pencereKurallari(win.webContents);
 
   // Ana pencere kapatılınca küçük metronom açık kalabilir; kapanan pencereye dokunulmasın
   const buPencere = win;

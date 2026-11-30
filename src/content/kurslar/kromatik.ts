@@ -438,15 +438,16 @@ const ETIKET: Record<string, Tags> = {
 
 export const kromatikCourse: Course = {
   slug: "kromatik-isinma",
-  title: "Kromatik Isınma",
+  // 30.11.2026: görünen adı "Isınma Kütüphanesi" (Günlük Rutin her gün buradan dört ısınma önerir); slug ve ders kimlikleri aynı
+  title: "Isınma Kütüphanesi",
   description: "Orta–ileri ısınma: permütasyon, örümcek, tel atlama, pena, legato, bend, gam, arpej ve akor ısınmaları.",
   kind: "technique",
   guide: [
     "## Bu kurs ne işe yarar?",
-    "Çalışmadan önceki 10–15 dakika için her tipten ısınma egzersizi: sol el (kromatik, örümcek, diyagonal, esneme), sağ el (alternate, iç/dış pena, tel atlama, economy, sweep, hybrid, palm mute), legato ve ifade (HO/PO, tapping, bend, vibrato, slide), müzikal ısınma (gam sekansları, arpej, CAGED akor geçişi, funk tarama).",
+    "Günlük Rutin her gün bu kütüphaneden dört ısınma önerir (10 dakika; seçtiğin tekniklere göre). Burada her tipten ısınma egzersizi var: sol el (kromatik, örümcek, diyagonal, esneme), sağ el (alternate, iç/dış pena, tel atlama, economy, sweep, hybrid, palm mute), legato ve ifade (HO/PO, tapping, bend, vibrato, slide), müzikal ısınma (gam sekansları, arpej, CAGED akor geçişi, funk tarama).",
     "## Nasıl çalışılır?",
     "Hepsi metronomla. Her dersin önerilen tempo aralığı var: alt sınırdan temiz başla, her tur 4–6 BPM artır, hata başlayınca bir basamak geri dön. Gerginlik ya da ağrı hissedersen dur. Isınmanın amacı hız rekoru değil, elin o günkü durumunu yoklamak ve zayıf yeri bulmak.",
-    "Günlük Rutin sayfası bu derslerden üç farklı 15 dakikalık sıra kurar (Gün A, B, C); bloklar zamanlayıcıyla sırayla açılır.",
+    "Günlük Rutin sayfası her gün bu derslerden dört tanesiyle 10 dakikalık bir ısınma kurar: sol el açılışı, seçtiğin tekniklere uyan iki ısınma ve müzikal kapanış; bloklar zamanlayıcıyla sırayla açılır.",
     "## Kurs planı",
     "Bölüm 1 – Sol el: permütasyon setleri, örümcek, diyagonal kromatik, esneme.",
     "Bölüm 2 – Sağ el: alternate pena, tel atlama, economy ve sweep, hybrid ve palm mute.",

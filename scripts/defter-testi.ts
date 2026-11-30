@@ -126,6 +126,9 @@ test("oyun.ts › gorevler(): yeni kural (29.11'den): seçilen tek teknikte 20 d
   assert.equal(gorevler(gunler(tam).get(g), kural, ["legato"], g)[1].tamam, true);
   // Başka teknikte çalışılan süre (sweep 15 dk) seçilen tekniğe sayılmaz
   assert.equal(gorevler(gunler(az).get(g), kural, ["sweep"], g)[1].tamam, false);
+  // Birden çok teknik: süreler toplanır (legato 19 + sweep 15 = 34 dk ≥ 20)
+  const cok = gorevler(gunler(az).get(g), kural, ["legato", "sweep"], g)[1];
+  assert.deepEqual([cok.ad, cok.deger, cok.tamam, cok.alt?.map((a) => a.dk)], ["Teknik: Legato / Hammer-On, Sweep Picking", 34, true, [19, 15]]);
   // Teknik seçilmemiş: görev "Teknik", 0/20 dk
   const bos = gorevler(gunler(az).get(g), kural, [], g)[1];
   assert.deepEqual([bos.ad, bos.deger, bos.hedef, bos.tamam], ["Teknik", 0, 20, false]);

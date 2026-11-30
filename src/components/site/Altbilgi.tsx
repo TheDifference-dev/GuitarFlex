@@ -10,7 +10,7 @@ const SUTUNLAR: { baslik: string; items: { href: string; label: string }[] }[] =
       { href: "/seviye", label: "Seviye Yolu" },
       { href: "/kurslar", label: "Tüm Kurslar" },
       { href: "/sarkilar/dogaclama", label: "Doğaçlama Çal" },
-      { href: "/nasil-calismaliyim", label: "Nasıl Çalışmalıyım?" },
+      { href: "/rutin", label: "Günlük Rutin" },
     ],
   },
   {
@@ -38,7 +38,7 @@ const SUTUNLAR: { baslik: string; items: { href: string; label: string }[] }[] =
       { href: "/araclar", label: "Pratik Araçları" },
       { href: "/sap-gezgini", label: "Sap Gezgini" },
       { href: "/kutuphane", label: "Tab Oynatıcı ve Dosyalarım" },
-      { href: "/oynatici", label: "Tabla Keşfet" },
+      { href: "/oynatici", label: "Tab Arşivi" },
     ],
   },
   {
@@ -46,7 +46,6 @@ const SUTUNLAR: { baslik: string; items: { href: string; label: string }[] }[] =
     items: [
       { href: "/profil", label: "Profil" },
       { href: "/defter", label: "Çalışma Defteri" },
-      { href: "/rig", label: "Rig'im" },
       { href: "/marka", label: "Marka" },
     ],
   },
@@ -55,7 +54,6 @@ const SUTUNLAR: { baslik: string; items: { href: string; label: string }[] }[] =
 /** Alt satırdaki küçük yardımcı bağlantılar (apple.com'daki yasal bağlantılar satırı gibi) */
 const ALT_BAGLAR = [
   { href: "/", label: "Ana Sayfa" },
-  { href: "/nasil-calismaliyim", label: "Nasıl Çalışmalıyım?" },
   { href: "/profil", label: "İlerleme" },
   { href: "/marka", label: "Marka" },
 ];

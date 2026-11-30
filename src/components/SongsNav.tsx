@@ -15,7 +15,7 @@ export const SARKI_SEKMELERI = [
 export const ARAC_SEKMELERI = [
   { href: "/araclar", label: "Pratik Araçları", match: (p: string) => p.startsWith("/araclar") },
   { href: "/kutuphane", label: "Tab Oynatıcı ve Dosyalarım", match: (p: string) => p.startsWith("/kutuphane") },
-  { href: "/oynatici", label: "Tabla Keşfet", match: (p: string) => p.startsWith("/oynatici") },
+  { href: "/oynatici", label: "Tab Arşivi", match: (p: string) => p.startsWith("/oynatici") },
 ];
 
 /** Bölümün yerel gezinme çubuğu (sayfanın ilk öğesi): varsayılan Şarkı Kütüphanesi sekmeleri */
