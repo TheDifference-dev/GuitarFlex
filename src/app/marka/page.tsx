@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: "Marka" };
 
 /** Renk paleti: Van Gogh "Gece" konsepti (globals.css değişkenleriyle aynı değerler) */
 const PALETTE = [
-  { group: "Sarı kağıt", colors: [{ c: "#F6ECC9", ad: "Zemin" }, { c: "#EFE1B5", ad: "Kart / bant" }, { c: "#ECDDAA", ad: "Üst çubuk" }] },
-  { group: "Gece", colors: [{ c: "#081430", ad: "Gece" }, { c: "#10255A", ad: "Gece bandı" }, { c: "#1B2440", ad: "Metin" }] },
+  { group: "Açık kağıt", colors: [{ c: "#f7f1e1", ad: "Zemin" }, { c: "#efe6cf", ad: "Bant" }, { c: "#fffaf0", ad: "Kart" }] },
+  { group: "Gece", colors: [{ c: "#081430", ad: "Gece: üst çubuk" }, { c: "#10255A", ad: "Gece bandı" }, { c: "#1B2440", ad: "Metin" }] },
   { group: "Gökyüzü (etkileşim)", colors: [{ c: "#1D4FA8", ad: "Kobalt: bağlantı" }, { c: "#3A74C2", ad: "Gök" }, { c: "#8FB6E6", ad: "Bağlantı (gece)" }] },
   { group: "Işık", colors: [{ c: "#F2C230", ad: "Krom sarısı: ana düğme" }, { c: "#E8902A", ad: "Turuncu" }, { c: "#2F7A3A", ad: "Selvi yeşili: tamam" }] },
 ];
@@ -19,10 +19,10 @@ const PALETTE = [
 /** WCAG 2.1 kontrast oranları (AA: normal yazı ≥ 4,5, büyük yazı ve grafik ≥ 3); değerler hesaplandı */
 const KONTRAST = [
   { on: "#FFFFFF", arka: "#1D4FA8", oran: "7,68", nerede: "Seçili sekme / çip yazısı" },
-  { on: "#1D4FA8", arka: "#F6ECC9", oran: "6,49", nerede: "Bağlantı kağıt zeminde" },
-  { on: "#1D4FA8", arka: "#EFE1B5", oran: "5,89", nerede: "Bağlantı kart / bant zemininde" },
+  { on: "#1D4FA8", arka: "#f7f1e1", oran: "6,81", nerede: "Bağlantı kağıt zeminde" },
+  { on: "#1D4FA8", arka: "#efe6cf", oran: "6,17", nerede: "Bağlantı bant zemininde" },
   { on: "#1A1405", arka: "#F2C230", oran: "10,94", nerede: "Ana düğme (krom sarısı)" },
-  { on: "#4A5370", arka: "#EFE1B5", oran: "5,83", nerede: "İkincil yazı kart zemininde" },
+  { on: "#545c77", arka: "#e4d8b6", oran: "4,66", nerede: "İkincil yazı en koyu kart zemininde" },
   { on: "#8FB6E6", arka: "#081430", oran: "8,67", nerede: "Bağlantı gece temasında" },
   { on: "#F3ECD6", arka: "#081430", oran: "15,42", nerede: "Yazı gece temasında" },
   { on: "#081430", arka: "#8FB6E6", oran: "8,67", nerede: "Gece temasında seçili çip yazısı" },
@@ -75,7 +75,7 @@ export default function BrandPage() {
         <div className="mx-auto grid max-w-[1100px] gap-3 md:grid-cols-2">
           <div className="doseme items-stretch gap-6 p-8 text-left">
             <p className="text-xs font-semibold text-muted">Üst çubukta: küçük simge (figüre kırpılmış)</p>
-            <div className="gnav flex h-12 items-center gap-1.5 rounded-xl border border-[var(--line)] px-4 text-[14px] font-semibold text-heading">
+            <div className="gnav flex h-12 items-center gap-1.5 rounded-xl px-4 text-[14px] font-semibold text-[#fff6dc]">
               <img src="/marka/logo.png" alt="" width={34} height={34} className="-my-2 size-[34px]" />
               {SITE.name}
             </div>

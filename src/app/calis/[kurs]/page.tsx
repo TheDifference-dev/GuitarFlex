@@ -23,7 +23,7 @@ export default async function CoursePage(props: PageProps<"/calis/[kurs]">) {
     .map((c) => ({ slug: c.slug, title: c.cardTitle ?? c.title, ders: c.sections.reduce((n, s) => n + s.chapters.reduce((m, ch) => m + ch.lessons.length, 0), 0), grup: GRUP_ADI[kursGrubu(c)] }));
   return (
     <>
-      {/* Egzersiz sayfası: her temada sarı kağıt (globals.css › [data-kagit]) */}
+      {/* Egzersiz sayfası: her temada açık kağıt (globals.css › [data-kagit]) */}
       <span data-kagit hidden />
       {course.arsiv && (
         <p className="mx-auto mt-4 max-w-[980px] rounded-2xl border border-dashed border-line px-4 py-2.5 text-sm text-muted" data-arsiv>

@@ -7,11 +7,11 @@
    koyu bantlar ve üst çubuk gece mavisi. Marka görselleri (simge, kapak): scripts/marka-vangogh.py.
 
    Palet
-     sarı kağıt #F6ECC9 · kart #EFE1B5 / #FBF4DF · çizgi #D6C088 · üst çubuk #ECDDAA · ikincil metin #4A5370 · metin #1B2440 · başlık #0B1A3D
+     açık kağıt #f7f1e1 · kart #efe6cf / #fffaf0 · çizgi #d8c9a3 · üst çubuk gece #081430 · ikincil metin #545c77 · metin #1B2440 · başlık #0B1A3D
      gece #081430 / #0B1A3D / #10255A / #16306F · kobalt #1D4FA8 (bağlantı) · gök #3A74C2 / #8FB6E6
      krom sarısı #F2C230 (ana düğme) · turuncu #E8902A · selvi yeşili #2F7A3A (tamam) · okr #A8743C
      koyu (gece) tema: zemin #081430 · kartlar #0E1F4A / #16306F · metin #F3ECD6 · bağlantı #8FB6E6
-     Kontrast (WCAG AA, ölçüldü): #1D4FA8/#F6ECC9 6,4 · #1B2440/#ECDDAA 11,3 · #4A5370/#EFE1B5 5,8 · #1A1405/#F2C230 10,9 · #8FB6E6/#081430 8,7
+     Kontrast (WCAG AA, ölçüldü): #1D4FA8/#f7f1e1 6,8 · #1B2440/#f7f1e1 13,6 · #545c77/#e4d8b6 4,7 · #1A1405/#F2C230 10,9 · #8FB6E6/#081430 8,7
 
    Zeminler (katmanlar; gölge yerine zemin farkı)
      --bg        sayfa                  --panel     kart / grup kutusu
@@ -52,31 +52,31 @@
    ─────────────────────────────────────────────────────────────────────────── */
 :root {
   color-scheme: light;
-  /* Sarı kağıt (açık, varsayılan; Arda 30.11.2026: "egzersiz sayfaları sarı kağıt gibi olsun"): eski kağıt rengi zemin,
-     gece mavisi yazı; üst çubuk da kağıt (lacivert değil) */
-  --bg: #f6ecc9;
-  --panel: #efe1b5;
-  --panel-2: #e5d39e;
-  --line: #d6c088;
+  /* Açık kağıt (varsayılan; Arda 30.11.2026: koyu sarı değil, açık krem kağıt): krem zemin, gece mavisi yazı;
+     üst çubuk ve mega menü gece laciverti (--gnav) */
+  --bg: #f7f1e1;
+  --panel: #efe6cf;
+  --panel-2: #e4d8b6;
+  --line: #d8c9a3;
   --ink: #14213d;
-  --seg: #fbf4df;
-  --elevated: #fbf4df;
-  --header: rgb(246 236 201 / 0.88);
+  --seg: #fffaf0;
+  --elevated: #fffaf0;
+  --header: rgb(247 241 225 / 0.86);
 
   --text: #1b2440;
   --heading: #0b1a3d;
-  --muted: #4a5370;
+  --muted: #545c77;
 
-  --gnav: rgb(236 221 170 / 0.94);
+  --gnav: rgb(8 20 48 / 0.94);
   --uzay: #10255a;
   --vitrin: #0b1a3d;
   --lacivert-derin: #081430;
   --vitrin-zemin: linear-gradient(180deg, #081430 0%, #10255a 100%);
   /* Ana sayfanın koyu (gece) bandı */
   --uzay-bant: #10255a;
-  --band: #efe1b5;
-  --panel-on-band: #fbf4df;
-  --panel-2-on-band: #e5d39e;
+  --band: #efe6cf;
+  --panel-on-band: #fffaf0;
+  --panel-2-on-band: #e4d8b6;
   --altbilgi-yazi: rgb(11 26 61 / 0.62);
   --nav-h: 3rem;
 
@@ -90,7 +90,7 @@
   --primary-hover: #e9b11e;
   --primary-bg: var(--primary);
   --primary-hover-bg: #f6d64a;
-  --nota-ikincil: #4a5370;
+  --nota-ikincil: #545c77;
 
   --ok: #2f7a3a;
   --ok-ink: #ffffff;
@@ -99,10 +99,10 @@
   --bad: #b3261e;
   --bad-ink: #ffffff;
 
-  --sheet: #fbf4df;
+  --sheet: #fffaf0;
   --sheet-ink: #14213d;
-  --sheet-line: #b3a275;
-  --sheet-muted: #4a5370;
+  --sheet-line: #b8ab88;
+  --sheet-muted: #545c77;
   --sheet-cursor: #1d4fa8;
   --sheet-highlight: #c95f1a;
 
@@ -111,7 +111,7 @@
   --radius-control: 0.625rem;
   --shadow-pop: 0 16px 48px -12px rgb(60 40 10 / 0.22), 0 0 0 1px rgb(60 40 10 / 0.06);
   --shadow-seg: 0 1px 3px rgb(60 40 10 / 0.12), 0 0 0 0.5px rgb(60 40 10 / 0.05);
-  --scroll-thumb: #cdb67c;
+  --scroll-thumb: #cdbf9a;
 
   /* Kurs ve uygulama simge renkleri (Van Gogh paleti: gece mavisi, kobalt, krom sarısı, turuncu, selvi yeşili, okr,
      süsen moru, badem çiçeği turkuazı): üst (açık) / alt (koyu) ton. İki temada aynı; beyaz glif ortada ≥ 3,5:1. */
@@ -230,35 +230,35 @@
   --simge-kenar: rgb(255 246 220 / 0.16);
 }
 
-/* Egzersiz sayfaları her temada sarı kağıt (Arda, 30.11.2026: "lacivert olunca çok koyu"): sayfa kökünde data-kagit varsa
+/* Egzersiz sayfaları her temada açık kağıt (Arda, 30.11.2026: "lacivert olunca çok koyu"): sayfa kökünde data-kagit varsa
    koyu tema seçili olsa bile açık (kağıt) değişkenler geçerli. Ders, kurs, Günlük Rutin, Teknik Egzersizler, Tüm Kurslar. */
 :root[data-mod]:has([data-kagit]) {
   color-scheme: light;
-  /* Sarı kağıt (açık, varsayılan; Arda 30.11.2026: "egzersiz sayfaları sarı kağıt gibi olsun"): eski kağıt rengi zemin,
-     gece mavisi yazı; üst çubuk da kağıt (lacivert değil) */
-  --bg: #f6ecc9;
-  --panel: #efe1b5;
-  --panel-2: #e5d39e;
-  --line: #d6c088;
+  /* Açık kağıt (varsayılan; Arda 30.11.2026: koyu sarı değil, açık krem kağıt): krem zemin, gece mavisi yazı;
+     üst çubuk ve mega menü gece laciverti (--gnav) */
+  --bg: #f7f1e1;
+  --panel: #efe6cf;
+  --panel-2: #e4d8b6;
+  --line: #d8c9a3;
   --ink: #14213d;
-  --seg: #fbf4df;
-  --elevated: #fbf4df;
-  --header: rgb(246 236 201 / 0.88);
+  --seg: #fffaf0;
+  --elevated: #fffaf0;
+  --header: rgb(247 241 225 / 0.86);
 
   --text: #1b2440;
   --heading: #0b1a3d;
-  --muted: #4a5370;
+  --muted: #545c77;
 
-  --gnav: rgb(236 221 170 / 0.94);
+  --gnav: rgb(8 20 48 / 0.94);
   --uzay: #10255a;
   --vitrin: #0b1a3d;
   --lacivert-derin: #081430;
   --vitrin-zemin: linear-gradient(180deg, #081430 0%, #10255a 100%);
   /* Ana sayfanın koyu (gece) bandı */
   --uzay-bant: #10255a;
-  --band: #efe1b5;
-  --panel-on-band: #fbf4df;
-  --panel-2-on-band: #e5d39e;
+  --band: #efe6cf;
+  --panel-on-band: #fffaf0;
+  --panel-2-on-band: #e4d8b6;
   --altbilgi-yazi: rgb(11 26 61 / 0.62);
   --nav-h: 3rem;
 
@@ -272,7 +272,7 @@
   --primary-hover: #e9b11e;
   --primary-bg: var(--primary);
   --primary-hover-bg: #f6d64a;
-  --nota-ikincil: #4a5370;
+  --nota-ikincil: #545c77;
 
   --ok: #2f7a3a;
   --ok-ink: #ffffff;
@@ -281,10 +281,10 @@
   --bad: #b3261e;
   --bad-ink: #ffffff;
 
-  --sheet: #fbf4df;
+  --sheet: #fffaf0;
   --sheet-ink: #14213d;
-  --sheet-line: #b3a275;
-  --sheet-muted: #4a5370;
+  --sheet-line: #b8ab88;
+  --sheet-muted: #545c77;
   --sheet-cursor: #1d4fa8;
   --sheet-highlight: #c95f1a;
 
@@ -293,7 +293,7 @@
   --radius-control: 0.625rem;
   --shadow-pop: 0 16px 48px -12px rgb(60 40 10 / 0.22), 0 0 0 1px rgb(60 40 10 / 0.06);
   --shadow-seg: 0 1px 3px rgb(60 40 10 / 0.12), 0 0 0 0.5px rgb(60 40 10 / 0.05);
-  --scroll-thumb: #cdb67c;
+  --scroll-thumb: #cdbf9a;
 
   --simge-kenar: rgb(0 0 0 / 0.08);
 }
@@ -564,23 +564,23 @@ select option:checked {
   /* Zorunlu açık kapsam: ana sayfanın kağıt bantları koyu temada da açık kalır (açık / koyu sırası korunur) */
   .acik-kapsam {
     color-scheme: light;
-    --bg: #f6ecc9;
-    --panel: #efe1b5;
-    --panel-2: #e5d39e;
-    --band: #efe1b5;
-    --panel-on-band: #fbf4df;
-    --panel-2-on-band: #e5d39e;
-    --line: #d6c088;
+    --bg: #f7f1e1;
+    --panel: #efe6cf;
+    --panel-2: #e4d8b6;
+    --band: #efe6cf;
+    --panel-on-band: #fffaf0;
+    --panel-2-on-band: #e4d8b6;
+    --line: #d8c9a3;
     --ink: #14213d;
-    --seg: #fbf4df;
-    --elevated: #fbf4df;
+    --seg: #fffaf0;
+    --elevated: #fffaf0;
     --text: #1b2440;
     --heading: #0b1a3d;
-    --muted: #4a5370;
+    --muted: #545c77;
     --accent: #1d4fa8;
     --accent-ink: #ffffff;
     --link: #1d4fa8;
-    --nota-ikincil: #4a5370;
+    --nota-ikincil: #545c77;
     --simge-kenar: rgb(0 0 0 / 0.08);
     color: var(--text);
   }

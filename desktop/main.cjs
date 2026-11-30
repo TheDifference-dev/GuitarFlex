@@ -181,7 +181,7 @@ function temaUygula(t, kaynak) {
     // Yazılamazsa yalnız bu oturumda geçerli
   }
   nativeTheme.themeSource = tema === "sistem" ? "system" : tema === "koyu" ? "dark" : "light";
-  const zemin = temaKoyuMu() ? "#081430" : "#F6ECC9";
+  const zemin = temaKoyuMu() ? "#081430" : "#f7f1e1";
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed() && w !== sarkiPenceresi()) w.setBackgroundColor(zemin);
   if (kaynak === "menu" && win && !win.isDestroyed() && baseUrl && win.webContents.getURL().startsWith(baseUrl)) {
     win.webContents
@@ -285,7 +285,7 @@ function pencereKurallari(wc) {
           height: 860,
           minWidth: 900,
           minHeight: 600,
-          backgroundColor: temaKoyuMu() ? "#081430" : "#F6ECC9",
+          backgroundColor: temaKoyuMu() ? "#081430" : "#f7f1e1",
           title: APP_NAME,
           icon: fs.existsSync(ICON) ? ICON : undefined,
           autoHideMenuBar: true,
@@ -312,7 +312,7 @@ async function createWindow(yeniden = false) {
     minWidth: 900,
     minHeight: 600,
     // Açılış zemini seçili temaya uysun (varsayılan açık; sayfa yüklenene kadar görünen renk)
-    backgroundColor: temaKoyuMu() ? "#081430" : "#F6ECC9",
+    backgroundColor: temaKoyuMu() ? "#081430" : "#f7f1e1",
     title: APP_NAME,
     icon: fs.existsSync(ICON) ? ICON : undefined,
     autoHideMenuBar: false,
