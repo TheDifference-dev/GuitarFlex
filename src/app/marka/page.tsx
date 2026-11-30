@@ -8,32 +8,25 @@ import { KURS_SIMGELERI, RENK_ADI, SIMGE_DOKUMU, SIMGE_RENKLERI, kursSimgesi, ty
 
 export const metadata: Metadata = { title: "Marka" };
 
-/** Renk paleti: beyaz, uzay grisi, siyah ve etkileşim için mavi (globals.css değişkenleriyle aynı değerler) */
+/** Renk paleti: Van Gogh "Gece" konsepti (globals.css değişkenleriyle aynı değerler) */
 const PALETTE = [
-  { group: "Beyaz", colors: [{ c: "#FFFFFF", ad: "Zemin" }, { c: "#F5F5F7", ad: "Açık gri" }, { c: "#D2D2D7", ad: "Çizgi" }] },
-  { group: "Uzay grisi", colors: [{ c: "#48484A", ad: "Uzay grisi 3" }, { c: "#3A3A3C", ad: "Uzay grisi 2" }, { c: "#2C2C2E", ad: "Uzay grisi 1" }] },
-  { group: "Siyah", colors: [{ c: "#000000", ad: "Siyah" }, { c: "#1D1D1F", ad: "Metin" }, { c: "#6E6E73", ad: "İkincil metin" }] },
-  {
-    group: "Mavi (etkileşim)",
-    colors: [
-      { c: "#0071E3", ad: "Düğme mavisi" },
-      { c: "#0066CC", ad: "Bağlantı" },
-      { c: "#2997FF", ad: "Bağlantı (koyu)" },
-    ],
-  },
+  { group: "Sarı kağıt", colors: [{ c: "#F6ECC9", ad: "Zemin" }, { c: "#EFE1B5", ad: "Kart / bant" }, { c: "#ECDDAA", ad: "Üst çubuk" }] },
+  { group: "Gece", colors: [{ c: "#081430", ad: "Gece" }, { c: "#10255A", ad: "Gece bandı" }, { c: "#1B2440", ad: "Metin" }] },
+  { group: "Gökyüzü (etkileşim)", colors: [{ c: "#1D4FA8", ad: "Kobalt: bağlantı" }, { c: "#3A74C2", ad: "Gök" }, { c: "#8FB6E6", ad: "Bağlantı (gece)" }] },
+  { group: "Işık", colors: [{ c: "#F2C230", ad: "Krom sarısı: ana düğme" }, { c: "#E8902A", ad: "Turuncu" }, { c: "#2F7A3A", ad: "Selvi yeşili: tamam" }] },
 ];
 
-/** WCAG 2.1 kontrast oranları (AA: normal yazı ≥ 4,5, büyük yazı ve grafik ≥ 3) */
+/** WCAG 2.1 kontrast oranları (AA: normal yazı ≥ 4,5, büyük yazı ve grafik ≥ 3); değerler hesaplandı */
 const KONTRAST = [
-  { on: "#FFFFFF", arka: "#0066CC", oran: "5,57", nerede: "Seçili sekme / çip yazısı; bağlantı beyaz zeminde" },
-  { on: "#0066CC", arka: "#F5F5F7", oran: "5,11", nerede: "Bağlantı açık gri bantta" },
-  { on: "#FFFFFF", arka: "#0071E3", oran: "4,70", nerede: "Birincil düğme" },
-  { on: "#2997FF", arka: "#000000", oran: "6,96", nerede: "Bağlantı ve vurgu koyu bantta / koyu modda" },
-  { on: "#2997FF", arka: "#1D1D1F", oran: "5,58", nerede: "Bağlantı uzay grisi bantta" },
-  { on: "#2997FF", arka: "#1C1C1E", oran: "5,64", nerede: "Vurgu koyu moddaki kartta" },
-  { on: "#001433", arka: "#2997FF", oran: "6,07", nerede: "Koyu modda seçili çip yazısı" },
-  { on: "#FFFFFF", arka: "#D49300 → #A66400", oran: "2,63 → 4,73", nerede: "En açık simge rengi (sarı): glif geçişin ortasında ≥ 3,5" },
-  { on: "#FFFFFF", arka: "#BC5208", oran: "4,83", nerede: "Renkli rozet / adım numarası (rengin koyu tonu, en açığı turuncu)" },
+  { on: "#FFFFFF", arka: "#1D4FA8", oran: "7,68", nerede: "Seçili sekme / çip yazısı" },
+  { on: "#1D4FA8", arka: "#F6ECC9", oran: "6,49", nerede: "Bağlantı kağıt zeminde" },
+  { on: "#1D4FA8", arka: "#EFE1B5", oran: "5,89", nerede: "Bağlantı kart / bant zemininde" },
+  { on: "#1A1405", arka: "#F2C230", oran: "10,94", nerede: "Ana düğme (krom sarısı)" },
+  { on: "#4A5370", arka: "#EFE1B5", oran: "5,83", nerede: "İkincil yazı kart zemininde" },
+  { on: "#8FB6E6", arka: "#081430", oran: "8,67", nerede: "Bağlantı gece temasında" },
+  { on: "#F3ECD6", arka: "#081430", oran: "15,42", nerede: "Yazı gece temasında" },
+  { on: "#081430", arka: "#8FB6E6", oran: "8,67", nerede: "Gece temasında seçili çip yazısı" },
+  { on: "#FFFFFF", arka: "#C8920F → #875A03", oran: "4,01 (orta)", nerede: "En açık simge rengi (sarı): glif geçişin ortasında ≥ 3,5" },
 ];
 
 const ICON_SIZES = [
@@ -45,12 +38,12 @@ const ICON_SIZES = [
 ];
 
 const USES = [
-  { what: "Çizimin iki sürümü", where: "/marka/cizim-acik.png (siyah çizgi, şeffaf zemin) · cizim-koyu.png (#E5E5EA çizgi; koyu bantlar)" },
-  { what: "Üst çubuk logosu", where: "/marka/logo.png (çerçevesiz; kağıt zemini kenarlarda şeffaflaşır)" },
+  { what: "Kaynak çizim", where: "scripts/kaynak/cizim-kaynak.png (karakalem) · eski sürümler /marka/cizim-acik.png, cizim-koyu.png" },
+  { what: "Üst çubuk logosu", where: "/marka/logo.png (128 px; figüre kırpılmış Van Gogh simgesi)" },
   { what: "Uygulama simgesi", where: "/marka/simge.svg · simge-512.png · küçük boyutlar simge-kucuk.svg" },
   { what: "Sekme ve masaüstü", where: "src/app/icon.png · apple-icon.png · desktop/icon.png (512) · desktop/icon.ico (16–256)" },
-  { what: "Kapak", where: "/marka/kapak.svg · kapak.png (1600×900) · kapak-kare.png (1080×1080)" },
-  { what: "Üretici", where: "scripts/marka-uret.py (kaynak: scripts/kaynak/cizim-kaynak.png)" },
+  { what: "Kapak", where: "/marka/kapak-genis.jpg (ana sayfa ve açılış ekranı, yazısız 1920×900) · kapak.png / kapak.svg (1600×900) · kapak-kare.png (1080×1080)" },
+  { what: "Üretici", where: "scripts/marka-vangogh.py + marka-vangogh-yazi.mjs (fırça motoru scripts/vangogh/; kaynak çizim yukarıda)" },
 ];
 
 const BOYUTLAR: SimgeBoyutu[] = [152, 96, 60, 44, 32, 24];
@@ -72,8 +65,8 @@ export default function BrandPage() {
         ton="koyu"
         kirinti={[{ label: "Marka" }]}
         baslik="Marka"
-        alt="Arda Uğur'un kendi fotoğrafından yaptığı karakalem gitarist çizimi. Çizim çerçevesiz durur, zemini sayfanın zeminine karışır. Beyaz, uzay grisi ve siyah zemin; renk kurs simgelerinde."
-        ek={<img src="/marka/cizim-koyu.png" alt={`${SITE.name} çizimi`} width={1024} height={1024} className="mx-auto mt-8 block h-[420px] w-auto [mask-image:linear-gradient(to_bottom,#000_70%,transparent)]" />}
+        alt="Arda Uğur'un karakalem gitarist çizimi, Van Gogh'un yıldızlı gece fırçasıyla yeniden boyandı: gece mavisi figür, sarı ay halesi, girdaplı gökyüzü. Uygulama kağıt zemin, gece mavisi yazı, kobalt bağlantı ve krom sarısı düğmelerle aynı paleti kullanır."
+        ek={<img src="/marka/simge-512.png" alt={`${SITE.name} simgesi`} width={512} height={512} className="mx-auto mt-8 block size-[360px]" />}
         className="!pb-0"
       />
 
@@ -81,24 +74,24 @@ export default function BrandPage() {
         <h2 className="baslik-orta mb-8 text-center">Logo ve uygulama simgesi</h2>
         <div className="mx-auto grid max-w-[1100px] gap-3 md:grid-cols-2">
           <div className="doseme items-stretch gap-6 p-8 text-left">
-            <p className="text-xs font-semibold text-muted">Üst çubukta: kutusuz, zemine karışan çizim</p>
-            <div className="gnav flex h-12 items-center gap-1.5 rounded-xl px-4 text-[14px] font-semibold text-white/90">
+            <p className="text-xs font-semibold text-muted">Üst çubukta: küçük simge (figüre kırpılmış)</p>
+            <div className="gnav flex h-12 items-center gap-1.5 rounded-xl border border-[var(--line)] px-4 text-[14px] font-semibold text-heading">
               <img src="/marka/logo.png" alt="" width={34} height={34} className="-my-2 size-[34px]" />
               {SITE.name}
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <figure className="overflow-hidden rounded-xl bg-white">
-                <img src="/marka/cizim-acik.png" alt="Çizimin açık zemin sürümü" width={1024} height={1024} className="block h-auto w-full" />
-                <figcaption className="px-3 py-2 text-xs text-[#6e6e73]">cizim-acik.png · açık zemin</figcaption>
+              <figure className="overflow-hidden rounded-xl bg-[var(--bg)]">
+                <img src="/marka/cizim-acik.png" alt="Kaynak karakalem çizim" width={1024} height={1024} className="block h-auto w-full" />
+                <figcaption className="px-3 py-2 text-xs text-muted">Kaynak: karakalem çizim</figcaption>
               </figure>
-              <figure className="bant-koyu overflow-hidden rounded-xl">
-                <img src="/marka/cizim-koyu.png" alt="Çizimin koyu zemin sürümü" width={1024} height={1024} className="block h-auto w-full" />
-                <figcaption className="px-3 py-2 text-xs text-muted">cizim-koyu.png · koyu zemin</figcaption>
+              <figure className="overflow-hidden rounded-xl">
+                <img src="/marka/simge-512.png" alt="Van Gogh fırçasıyla yeniden boyanmış hâli" width={512} height={512} className="block h-auto w-full" />
+                <figcaption className="px-3 py-2 text-xs text-muted">Van Gogh &quot;Gece&quot; fırçasıyla</figcaption>
               </figure>
             </div>
           </div>
           <div className="doseme items-stretch gap-6 p-8 text-left">
-            <p className="text-xs font-semibold text-muted">Uygulama simgesi: kağıt zemini kenarlara doğru siyah → laciverde erir</p>
+            <p className="text-xs font-semibold text-muted">Uygulama simgesi: 32 px ve altında figüre kırpılmış çizim</p>
             <div className="flex flex-wrap items-end justify-center gap-6">
               {ICON_SIZES.map((s) => (
                 <figure key={`${s.file}-${s.size}`} className="flex flex-col items-center gap-2">
@@ -109,7 +102,7 @@ export default function BrandPage() {
             </div>
             <div className="flex items-center gap-4">
               <img src="/marka/kapak-kare.png" alt={`${SITE.name} kare kapak`} width={120} height={120} className="rounded-xl" />
-              <p className="text-sm text-muted">Kare kapak · 1080×1080. Sosyal medya paylaşımları için; SVG kaynağında yazı, sistem yazı tipiyle metin olarak durur.</p>
+              <p className="text-sm text-muted">Kare kapak · 1080×1080. Sosyal medya paylaşımları için; başlık Inter yazı tipiyle basıldı.</p>
             </div>
           </div>
         </div>

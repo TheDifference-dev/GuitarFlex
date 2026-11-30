@@ -27,6 +27,7 @@ export default async function LessonPage(props: PageProps<"/teori/[ders]">) {
 
   return (
     <article className="space-y-4">
+      <span data-kagit hidden />
       <Kirinti
         halkalar={[{ href: "/teori", label: "Müzik Teorisi" }, armoni ? { href: "/teori/armoni", label: "Armoni" } : okuma ? { href: "/teori/nota-okuma", label: "Nota Okuma" } : { href: "/teori#dersler", label: "Teori Dersleri" }, { label: lesson.baslik }]}
         className="print:hidden"

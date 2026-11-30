@@ -83,7 +83,7 @@ function kur({ uygulamaAdresi, anaPencere, ikon }) {
       minHeight: 600,
       title: BASLIK,
       icon: ikon,
-      backgroundColor: "#FFFFFF",
+      backgroundColor: "#F6ECC9",
       autoHideMenuBar: true,
       webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, partition: "persist:songsterr" },
     });

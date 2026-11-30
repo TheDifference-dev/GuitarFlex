@@ -25,7 +25,7 @@ export default async function CatalogPage() {
   ).filter((y): y is YolKarti => !!y);
   const ders = kartlar.reduce((n, k) => n + k.ders, 0);
   return (
-    <div>
+    <div data-kagit>
       <SayfaBasi
         simge={yerSimgesi("kurslar")}
         kirinti={[{ label: "Tüm Kurslar" }]}

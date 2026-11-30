@@ -104,14 +104,20 @@ const LOGO_SVG = path.join(ROOT, "public", "marka", "simge.svg");
 // Güvenli köprü: window.guitarflexMasaustu (küçük metronom penceresi)
 const PRELOAD = path.join(__dirname, "preload.cjs");
 
+// Açılış ekranı (30.11.2026): Van Gogh "Gece" kapağı (public/marka/kapak-genis.jpg) zeminde, ortada simge ve durum
+const KAPAK = path.join(ROOT, "public", "marka", "kapak-genis.jpg");
 function splash() {
   let logo = "";
+  let zemin = "#0b1a3d";
   try {
-    logo = `<img src="data:image/svg+xml;base64,${fs.readFileSync(LOGO_SVG).toString("base64")}" width="120" height="120" style="border-radius:24px">`;
+    logo = `<img src="data:image/svg+xml;base64,${fs.readFileSync(LOGO_SVG).toString("base64")}" width="120" height="120" style="border-radius:26px;box-shadow:0 12px 40px rgba(0,0,0,.45)">`;
   } catch {}
-  const html = `<!doctype html><html><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#000000;color:#F5F5F7;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif">
-<div style="text-align:center">${logo}<div style="font-size:30px;font-weight:600;letter-spacing:-0.4px;margin-top:16px">${APP_NAME}</div>
-<p id="durum" style="color:#A1A1A6;max-width:520px;margin:12px auto 0">Başlatılıyor… İlk açılış bir dakika kadar sürebilir.</p></div></body></html>`;
+  try {
+    zemin = `linear-gradient(90deg,rgba(8,20,48,.86),rgba(8,20,48,.55) 45%,rgba(8,20,48,.2)),url(data:image/jpeg;base64,${fs.readFileSync(KAPAK).toString("base64")}) 72% center/cover,#0b1a3d`;
+  } catch {}
+  const html = `<!doctype html><html><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:${zemin};color:#fff6dc;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif">
+<div style="text-align:center">${logo}<div style="font-size:34px;font-weight:700;letter-spacing:-0.5px;margin-top:18px;text-shadow:0 2px 16px rgba(0,0,0,.5)">${APP_NAME}</div>
+<p id="durum" style="color:#f3ecd6;max-width:520px;margin:12px auto 0;text-shadow:0 1px 8px rgba(0,0,0,.6)">Başlatılıyor… İlk açılış bir dakika kadar sürebilir.</p></div></body></html>`;
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 }
 
@@ -175,7 +181,7 @@ function temaUygula(t, kaynak) {
     // Yazılamazsa yalnız bu oturumda geçerli
   }
   nativeTheme.themeSource = tema === "sistem" ? "system" : tema === "koyu" ? "dark" : "light";
-  const zemin = temaKoyuMu() ? "#000000" : "#FFFFFF";
+  const zemin = temaKoyuMu() ? "#081430" : "#F6ECC9";
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed() && w !== sarkiPenceresi()) w.setBackgroundColor(zemin);
   if (kaynak === "menu" && win && !win.isDestroyed() && baseUrl && win.webContents.getURL().startsWith(baseUrl)) {
     win.webContents
@@ -279,7 +285,7 @@ function pencereKurallari(wc) {
           height: 860,
           minWidth: 900,
           minHeight: 600,
-          backgroundColor: temaKoyuMu() ? "#000000" : "#FFFFFF",
+          backgroundColor: temaKoyuMu() ? "#081430" : "#F6ECC9",
           title: APP_NAME,
           icon: fs.existsSync(ICON) ? ICON : undefined,
           autoHideMenuBar: true,
@@ -306,7 +312,7 @@ async function createWindow(yeniden = false) {
     minWidth: 900,
     minHeight: 600,
     // Açılış zemini seçili temaya uysun (varsayılan açık; sayfa yüklenene kadar görünen renk)
-    backgroundColor: temaKoyuMu() ? "#000000" : "#FFFFFF",
+    backgroundColor: temaKoyuMu() ? "#081430" : "#F6ECC9",
     title: APP_NAME,
     icon: fs.existsSync(ICON) ? ICON : undefined,
     autoHideMenuBar: false,

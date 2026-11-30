@@ -103,6 +103,8 @@ export function SayfaBasi({
   const bs = boyut === "dev" ? "baslik-dev" : boyut === "buyuk" ? "baslik-buyuk" : "baslik-orta";
   return (
     <Bant ton={ton} bas={bas} className={`${sol ? "pb-10 pt-8" : "pb-16 pt-14"} ${className}`}>
+      {/* İç sayfalar (egzersiz, ders, teori, kütüphane) her temada sarı kağıt: globals.css :has([data-kagit]) */}
+      <span data-kagit hidden />
       {kirinti && <Kirinti halkalar={kirinti} className={sol ? "mb-6" : "mb-8 justify-center"} />}
       <div className={sol ? "" : "mx-auto max-w-[980px] text-center"}>
         {simge && <UygulamaSimgesi simge={simge} boyut={96} className="mb-6" />}

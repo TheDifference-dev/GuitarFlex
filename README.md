@@ -9,28 +9,26 @@ behind every exercise, and adds a songs & solos library, backing tracks for impr
 | Ana sayfa | Menü |
 |---|---|
 | ![Ana sayfa](docs/ekran/ana-sayfa.png) | ![Menü](docs/ekran/menu.png) |
-| **Kurs** | **Ders** |
-| ![Kurs](docs/ekran/kurs.png) | ![Ders](docs/ekran/ders.png) |
-| **Popüler Şarkılar** | **Doğaçlama Çal** |
-| ![Popüler Şarkılar](docs/ekran/sarkilar.png) | ![Doğaçlama Çal](docs/ekran/dogaclama.png) |
-| **Tab oynatıcı** | **Müzik teorisi** |
-| ![Tab oynatıcı](docs/ekran/oynatici.png) | ![Teori](docs/ekran/teori.png) |
-| **Klavye Görselleştirme yolu** | **Sapta soru (CAGED)** |
-| ![Klavye yolu](docs/ekran/klavye-yolu.png) | ![Klavye adımı](docs/ekran/klavye-adim.png) |
-| **Ritim: dinle, seç, vur** | **Armoni dersleri** |
-| ![Ritim adımı](docs/ekran/ritim-adim.png) | ![Armoni](docs/ekran/armoni.png) |
-| **Profil: görevler, seri, başarımlar** | **Seviye Yolu** |
-| ![Profil](docs/ekran/profil.png) | ![Seviye Yolu](docs/ekran/seviye-yolu.png) |
-| **Seviye sayfası: eksenler ve bitirme koşulu** | **Uzun egzersiz: dört kısım, 20–30 ölçü** |
-| ![Seviye sayfası](docs/ekran/seviye.png) | ![Uzun egzersiz](docs/ekran/uzun-egzersiz.png) |
-| **Quick Study: dinle, incele, eşlikle çal** | **Transkripsiyon: duyduğunu sapta işaretle** |
-| ![Quick Study](docs/ekran/quick-study.png) | ![Transkripsiyon](docs/ekran/transkripsiyon.png) |
-| **Şarkı Kütüphanesi** | **Şarkı sayfası: mikser** |
-| ![Şarkı Kütüphanesi](docs/ekran/kutuphane.png) | ![Şarkı sayfası](docs/ekran/kutuphane-sarki.png) |
-| **Kurs kataloğu** | **Ders listesi çekmecesi** |
-| ![Kurs kataloğu](docs/ekran/katalog.png) | ![Ders listesi](docs/ekran/ders-listesi.png) |
 | **Günlük Rutin: günün dört ısınması** | **Teknik adımı: kaldığın dersler** |
 | ![Günlük Rutin](docs/ekran/rutin.png) | ![Teknik adımı](docs/ekran/rutin-teknik.png) |
+| **Gitar Teknik Egzersizleri** | **Kurs** |
+| ![Teknik Egzersizler](docs/ekran/katalog.png) | ![Kurs](docs/ekran/kurs.png) |
+| **Ders** | **Tab oynatıcı** |
+| ![Ders](docs/ekran/ders.png) | ![Tab oynatıcı](docs/ekran/oynatici.png) |
+| **Müzik teorisi** | **Teori dersi (A4)** |
+| ![Teori](docs/ekran/teori.png) | ![Teori dersi](docs/ekran/teori-ders.png) |
+| **Sap Gezgini** | **Armoni dersleri** |
+| ![Sap Gezgini](docs/ekran/sap-gezgini.png) | ![Armoni](docs/ekran/armoni.png) |
+| **Klavye Görselleştirme yolu** | **Sapta soru** |
+| ![Klavye yolu](docs/ekran/klavye-yolu.png) | ![Klavye adımı](docs/ekran/klavye-adim.png) |
+| **Seviye Yolu** | **Seviye sayfası: eksenler ve bitirme koşulu** |
+| ![Seviye Yolu](docs/ekran/seviye-yolu.png) | ![Seviye sayfası](docs/ekran/seviye.png) |
+| **Şarkı Kütüphanesi** | **Şarkı sayfası** |
+| ![Şarkı Kütüphanesi](docs/ekran/kutuphane.png) | ![Şarkı sayfası](docs/ekran/kutuphane-sarki.png) |
+| **Doğaçlama Çal** | **Çalışma Defteri** |
+| ![Doğaçlama Çal](docs/ekran/dogaclama.png) | ![Çalışma Defteri](docs/ekran/defter.png) |
+| **Profil: görevler, seri, başarımlar** | **Marka: Van Gogh Gece** |
+| ![Profil](docs/ekran/profil.png) | ![Marka](docs/ekran/marka.png) |
 
 ## Highlights
 
@@ -46,7 +44,7 @@ behind every exercise, and adds a songs & solos library, backing tracks for impr
 - **Daily practice plan** — a 10-minute warm-up of four exercises picked each day from a 26-exercise warm-up library to match the chosen techniques, any number of self-chosen techniques for 20 minutes with "continue where you left off" lessons opening in a new window, then the player's own songs opened on Songsterr with manually logged time
 - **Game layer** — daily tasks, task-based streaks with streak shields, per-lesson medal tiers, 68 achievements with rarity and XP
 - **Desktop app with one-click updates** — the launcher pulls new versions, rebuilds when needed and opens the app
-- **Modern UI** — apple.com-inspired design: space-gray frosted header and mega menus, black / #F5F5F7 / white bands with a subtle navy–blue accent on buttons and links, pill buttons, one consistent family of original technique icons, light and dark mode following the system
+- **Van Gogh Night design** — the app icon and home cover are my own pencil drawing of a top-hat guitarist, repainted in Van Gogh's Starry Night brushwork by a procedural brush engine; the rest of the app is warm yellow paper with night-blue type and chrome-yellow pill buttons, exercise and lesson pages stay on paper in every theme, one consistent family of original technique icons
 - **Brand identity** — app icon and home-page cover made from my own pencil drawing, blended into the background without a frame
 
 **Tech stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · alphaTab (tab rendering & MIDI playback) · Electron · Web Audio API
@@ -77,6 +75,7 @@ Masaüstü uygulaması ve web sitesi aynı koddan çalışır.
 
 ### Son güncellemeler
 
+- **Van Gogh Gece ve sarı kağıt**: GuitarFlex'in yeni simgesi, silindir şapkalı bir gitaristin karakalem çiziminin Van Gogh'un yıldızlı gece fırçasıyla boyanmış hâli: gece mavisi figür, sarı ay halesi, girdaplı gökyüzü. Ana sayfa bu tablonun geniş hâliyle açılıyor (masaüstü uygulamanın açılış ekranı da aynı tablo). Uygulamanın geri kalanı sarı kağıt zemin, gece mavisi yazı ve krom sarısı düğmeler; egzersiz, ders, teori, kütüphane ve rutin sayfaları koyu tema seçili olsa bile sarı kağıt kalıyor, gece rengi yalnız ana sayfa kapağında ve vitrin bantlarında. Üst çubuk her temada kağıt; uygulama simgeleri aynı ailenin renklerine geçti
 - **Isınma kütüphanesi, istediğin kadar teknik, sade menü**: Günlük Rutin'de ısınma artık 10 dakika: 26 ısınma "Isınma Kütüphanesi"nde duruyor ve her gün bunlardan dört farklısı öneriliyor (sol el açılışı, seçtiğin tekniklere uyan iki ısınma, müzikal kapanış); "Başka öner" yeni bir set getiriyor, A/B/C sekmeleri kalktı. Teknik adımında istediğin kadar teknik seçiyorsun; her tekniğin tek satırında kaldığın ders ve onu yeni pencerede açan "Aç" düğmesi var (masaüstünde uygulama içi bağlantılar yeni bir GuitarFlex penceresinde açılıyor). Teknik hedefi seçtiğin tekniklerin toplamı (20 dk). Şarkılarının her satırında Songsterr düğmesi. Rig'im şimdilik kapalı (kayıtlar duruyor). Menü sadeleşti: Gitar Çalış'ta en üstte Günlük Rutin; "Teknik" ve "Müzik ve Stil" sütunları; "Nasıl Çalışmalıyım?" Seviye Yolu'na yönleniyor; Teknik Egzersizler yalnız 12 teknik kursunu gösteriyor; Sap Gezgini yalnız Teori menüsünde; Tabla Keşfet'in adı Tab Arşivi. Kurs sayfalarında aynı adı tekrar eden alt bölümler (ör. Slide 1.1–1.4) tek başlık altında toplanıyor
 - **Günlük çalışma üç adımda: ısınma, tek teknik, kendi şarkıların**: Günlük Rutin sayfası artık günün tamamını yönetiyor. **1 · Isınma (10–15 dk):** A, B, C rutinleri ve zamanlayıcılı oynatıcı. **2 · Teknik (20 dk):** çalıştığın teknikleri kendin seçiyorsun (seçim ertesi gün de kalıyor; uygulama teknik önermiyor) ve Teknik Egzersizler'deki derse geçiyorsun; ders sayfasının üstünde günlük şerit dakikayı ve "Günlük plana dön"ü gösteriyor. **3 · Şarkı ve parça:** şarkıyı Songsterr'de arayıp adı, sanatçısı ve istersen Songsterr bağlantısıyla "Çalıştığım şarkılar"a ekliyorsun; "Songsterr'de aç" tam o şarkıyı açıyor, çalıştığın süreyi +5/+10/+15 dk ile yazıyorsun. Günlük hedef: 10 dk ısınma, seçtiğin teknikte 20 dk, bir şarkıda 5 dk; ana sayfa ve Profil'deki görevler de buna göre. 28 Kasım'a kadarki günler eski kuralla sayılıyor, serin ve kalkanların bozulmuyor
 - **Teknik Egzersizler menüde**: Gitar Çalış menüsünde Elektro Gitar başlığının altında "Teknik Egzersizler" bağlantısı var; 12 elektro tekniğin listelendiği sayfayı açıyor. Akorlar ve Günlük Rutin aynı başlığın altında

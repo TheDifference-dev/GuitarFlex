@@ -49,3 +49,4 @@ next-env.d.ts
 
 # Masaüstü güncelleyicisinin derleme günlüğü
 /desktop/son-derleme-hatasi.log
+__pycache__/

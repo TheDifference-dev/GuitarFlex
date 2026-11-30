@@ -68,7 +68,7 @@ export default function HomeView({ texts, courses, songs = "elektro", eyebrow }:
 
   const bolum = eyebrow ?? (songs === "akustik" ? "Akustik Gitar" : "Elektro Gitar");
   return (
-    <div>
+    <div data-kagit>
       {/* Sayfa başı: ortalı dev başlık, rehber ve tüm kurslara geçiş */}
       <SayfaBasi
         simge={yerSimgesi(songs === "akustik" ? "akustik" : "elektro")}
@@ -118,7 +118,7 @@ export default function HomeView({ texts, courses, songs = "elektro", eyebrow }:
         <div className="card relative overflow-hidden p-7 sm:p-8">
           <ChordDiagram />
           <p className="eyebrow mt-10">{texts.chordCard.eyebrow}</p>
-          <h2 className="baslik-orta mt-2">{texts.chordCard.title}</h2>
+          <h2 className="baslik-orta mt-2 max-w-[62%]">{texts.chordCard.title}</h2>
           <p className="mt-3 max-w-[60%] text-[17px] leading-relaxed text-muted">{texts.chordCard.text}</p>
           <Link href={`/calis/${texts.chordCard.slug}`} className="btn-primary mt-7 px-6 py-3 text-[15px]">
             {texts.chordCard.button} <ArrowRight size={16} />

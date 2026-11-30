@@ -23,6 +23,7 @@ export default function SongsNav({ baslik = "Şarkı Kütüphanesi", href = "/sa
   const pathname = usePathname();
   return (
     <YerelNav baslik={baslik} href={href}>
+      <span data-kagit hidden />
       {sekmeler.map((t) => {
         const active = t.match(pathname);
         return (

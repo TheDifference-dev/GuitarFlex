@@ -48,7 +48,7 @@ export default async function LessonPage(props: PageProps<"/calis/[kurs]/[ders]"
   const anahat = kursAnahatti(course);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-kagit>
       {/* Üst gezinme: kırıntı, ders listesi çekmecesi, önceki/sonraki */}
       <div className="space-y-2">
         <DersUstGezinme anahat={anahat} dersId={lesson.id} />

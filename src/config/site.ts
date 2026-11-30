@@ -5,7 +5,7 @@ export const SITE = {
   tagline: "Gitar Akademisi",
   description: "Kolaydan zora gitar teknikleri, tab oynatıcı, müzik teorisi ve çalışma takibi.",
   footer: "Gitar akademisi ve ton laboratuvarı",
-  /** Üst çubuktaki logo: çerçevesiz çizim; açık kağıt zemini kenarlara doğru şeffafa döner, çubuğun zeminine karışır
-   *  (uygulama simgesi: /marka/simge.svg; üretici: scripts/marka-uret.py) */
+  /** Üst çubuktaki logo: Van Gogh "Gece" simgesinin figüre kırpılmış küçük hâli (128 px, yuvarlatılmış köşe)
+   *  (uygulama simgesi: /marka/simge.svg; üretici: scripts/marka-vangogh.py) */
   logo: "/marka/logo.png",
 };

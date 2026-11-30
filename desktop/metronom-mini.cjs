@@ -100,7 +100,7 @@ function kur({ adres, anaPencereyiAc, ikon, preload }) {
       minHeight: EN_AZ.height,
       frame: false,
       transparent: false,
-      backgroundColor: "#000000",
+      backgroundColor: "#081430",
       resizable: true,
       maximizable: false,
       fullscreenable: false,

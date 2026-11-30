@@ -51,7 +51,7 @@ export default async function RutinPage() {
     kural: oyun?.gorevler ?? null,
   };
   return (
-    <div>
+    <div data-kagit>
       <SayfaBasi
         simge={yerSimgesi("rutin")}
         kirinti={[{ href: "/kurslar", label: "Gitar Çalış" }, { label: "Günlük Rutin" }]}

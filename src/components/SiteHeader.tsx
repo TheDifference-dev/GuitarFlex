@@ -159,8 +159,8 @@ export function menuDenetle(menuler: Menu[] = MENULER): string[] {
 }
 
 const BUYUK_BAG =
-  "inline-flex items-center gap-3 rounded-md font-[family-name:var(--font-display)] text-[24px] font-semibold leading-[1.1667] tracking-[0.009em] text-[#e8e8ed] transition hover:text-white hover:underline hover:underline-offset-4";
-const KUCUK_BAG = "rounded text-[12px] font-semibold leading-[1.34] text-[#e8e8ed] transition hover:text-white hover:underline hover:underline-offset-2";
+  "inline-flex items-center gap-3 rounded-md font-[family-name:var(--font-display)] text-[24px] font-semibold leading-[1.1667] tracking-[0.009em] text-ink/90 transition hover:text-ink hover:underline hover:underline-offset-4";
+const KUCUK_BAG = "rounded text-[12px] font-semibold leading-[1.34] text-ink/85 transition hover:text-ink hover:underline hover:underline-offset-2";
 
 export default function SiteHeader() {
   const pathname = usePathname();
@@ -219,14 +219,14 @@ export default function SiteHeader() {
   };
 
   const acikMenu = MENULER.find((m) => m.id === open);
-  const ikonBtn = "flex size-8 items-center justify-center rounded-full text-white/80 transition hover:bg-white/[0.08] hover:text-white";
+  const ikonBtn = "flex size-8 items-center justify-center rounded-full text-ink/75 transition hover:bg-ink/[0.07] hover:text-ink";
 
   return (
     <>
       <header
         // Açık mega menüde çubuk bulanıklığı kaldırılır (sabit konumlu panel çubuğa göre değil, pencereye göre yerleşsin);
         // arkadaki sayfayı perde bulanıklaştırır.
-        className={`uzay-kapsam sticky top-0 z-40 ${acikMenu ? "bg-[var(--gnav)]" : "gnav"}`}
+        className={`acik-kapsam sticky top-0 z-40 border-b border-[var(--line)] ${acikMenu ? "bg-[var(--gnav)]" : "gnav"}`}
         onMouseLeave={() => {
           temizle();
           zaman.current = setTimeout(() => setOpen(null), 180);
@@ -244,14 +244,14 @@ export default function SiteHeader() {
           </button>
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[14px] font-semibold tracking-[-0.01em] text-white/90 transition hover:text-white"
+            className="flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[14px] font-semibold tracking-[-0.01em] text-heading transition hover:text-ink"
             aria-label={`${SITE.name} ana sayfa`}
             aria-current={pathname === "/" ? "page" : undefined}
             onMouseEnter={() => open && setOpen(null)}
           >
             {/* Çerçevesiz logo: kutu ya da köşe yok; çizimin zemini kenarlarda şeffaflaşıp çubuğa karışır */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={SITE.logo} alt="" width={34} height={34} className="-my-2 -ml-1 size-[34px]" />
+            <img src={SITE.logo} alt="" width={30} height={30} className="-my-2 -ml-1 size-[30px] rounded-[8px]" />
             <span className="hidden sm:inline">{SITE.name}</span>
           </Link>
 
@@ -276,7 +276,7 @@ export default function SiteHeader() {
                     onClick={() => setOpen(null)}
                     onKeyDown={(e) => ustTus(i, e)}
                     aria-current={aktif ? "page" : undefined}
-                    className={`rounded-md px-2 py-1.5 text-[12px] tracking-[-0.01em] transition ${acik || aktif ? "text-white" : "text-white/80 hover:text-white"} ${aktif ? "font-semibold" : ""}`}
+                    className={`rounded-md px-2 py-1.5 text-[12px] tracking-[-0.01em] transition ${acik || aktif ? "text-ink" : "text-ink/75 hover:text-ink"} ${aktif ? "font-semibold" : ""}`}
                   >
                     {m.label}
                   </Link>
@@ -291,7 +291,7 @@ export default function SiteHeader() {
                       setOpen(ac ? m.id : null);
                       if (ac) requestAnimationFrame(() => panel.current[m.id]?.querySelector<HTMLAnchorElement>("a[href]")?.focus());
                     }}
-                    className="-ml-1.5 flex size-5 items-center justify-center rounded text-white/80 opacity-0 focus-visible:opacity-100"
+                    className="-ml-1.5 flex size-5 items-center justify-center rounded text-ink/75 opacity-0 focus-visible:opacity-100"
                   >
                     <ChevronDown size={12} className={`transition ${acik ? "rotate-180" : ""}`} />
                   </button>
@@ -307,7 +307,7 @@ export default function SiteHeader() {
                     >
                       <div className="mx-auto grid max-w-[1024px] grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))] gap-11 px-6 pb-[84px] pt-10">
                         <div>
-                          <p className="mb-3.5 text-[12px] leading-4 text-[#aeaeb2]">Keşfedin: {m.label}</p>
+                          <p className="mb-3.5 text-[12px] leading-4 text-muted">Keşfedin: {m.label}</p>
                           <ul className="space-y-2.5">
                             {m.buyuk.map((b) => (
                               <li key={b.href + b.label}>
@@ -331,7 +331,7 @@ export default function SiteHeader() {
                                 {s.baslik} <ChevronRight size={12} aria-hidden className="opacity-70" />
                               </Link>
                             ) : (
-                              <p className="mb-3.5 text-[12px] leading-4 text-[#aeaeb2]">{s.baslik}</p>
+                              <p className="mb-3.5 text-[12px] leading-4 text-muted">{s.baslik}</p>
                             )}
                             <ul className="space-y-2.5">
                               {s.items.map((b) => (
@@ -361,7 +361,7 @@ export default function SiteHeader() {
           <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
             <Link
               href="/profil"
-              className={`${ikonBtn} ${pathname.startsWith("/profil") ? "!text-white" : ""}`}
+              className={`${ikonBtn} ${pathname.startsWith("/profil") ? "!text-ink" : ""}`}
               title="Profil"
               aria-label="Profil"
               onMouseEnter={() => open && setOpen(null)}

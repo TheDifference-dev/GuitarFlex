@@ -25,8 +25,8 @@ type Sayilar = { elektroKurs: number; elektroDers: number; akustikKurs: number; 
 /** Ana sayfa bandının zemini: açık bantlar her temada açık kalır, koyu bantlar her temada koyu (sıra korunur) */
 type BantTonu = "beyaz" | "gri" | "uzay" | "siyah";
 const TON: Record<BantTonu, string> = {
-  beyaz: "acik-kapsam bg-white",
-  gri: "acik-kapsam bg-[#f5f5f7]",
+  beyaz: "acik-kapsam bg-[var(--bg)]",
+  gri: "acik-kapsam bg-[var(--band)]",
   uzay: "bant-uzaygri",
   siyah: "bant-koyu",
 };
@@ -66,7 +66,7 @@ function AnaBant({
 
 /**
  * Ana sayfa (apple.com düzeni, sade): ince günlük görev şeridi, sonra tam genişlik bantlar sırayla —
- * kapak (siyah) · [kaldığın yerden devam et] · kurslar (beyaz, her kurs kendi renginde) · Seviye Yolu (uzay grisi) ·
+ * kapak (Van Gogh tablosu) · [kaldığın yerden devam et] · kurslar (beyaz, her kurs kendi renginde) · Seviye Yolu (uzay grisi) ·
  * Şarkılar (açık gri: Rehber Şarkılar ve Tüm Kütüphane) · Teori (siyah) · Elektro / Günlük Rutin (akustik arşivde değilse Akustik) /
  * Doğaçlama / Araçlar döşemeleri (beyaz).
  */
@@ -115,28 +115,23 @@ export default function AnaSayfa({
       {/* Günlük görevler ve seri: apple.com'un üstteki ince duyuru şeridi gibi */}
       <GorevSeridi oyun={oyun} />
 
-      {/* Kapak: uzay grisinden beyaza yumuşak geçen bant, kullanıcının kendi çizimi */}
-      <AnaBant
-        ton="siyah"
-        h1
-        className="bant-kapak !pb-0"
-        baslik="GuitarFlex"
-        alt="Gitarı adım adım öğren."
-        eylemler={
-          <>
+      {/* Kapak (30.11.2026): Van Gogh tarzında yeniden boyanmış çizim tam genişlik; başlık solda (bkz. globals.css › .bant-kapak) */}
+      <section className="ana-bant bant-koyu bant-kapak" aria-label="GuitarFlex">
+        <div className="mx-auto w-full max-w-[1100px]">
+          <h1 className="baslik-kahraman text-balance">GuitarFlex</h1>
+          <p className="alt-baslik mt-2 max-w-[520px] text-pretty">Gitarı adım adım öğren.</p>
+          <Eylemler className="mt-7" sol>
             <HapBag href={sifirdan ? "/calis/sifirdan-baslangic-rehberi" : "/rutin"}>{sifirdan ? "Başlayın" : "Günlük Rutin"}</HapBag>
-            <HapBag href="/elektro" ikincil>
+            <HapBag href="/elektro" ikincil className="!border-[#fff6dc] !text-[#fff6dc] hover:!text-[var(--primary-ink)]">
               Teknik Egzersizler
             </HapBag>
-          </>
-        }
-      >
-        <Kapak />
-      </AnaBant>
+          </Eylemler>
+        </div>
+      </section>
 
       {/* Kaldığın yerden devam et: yalnız ilerleme varsa, küçük kart */}
       {devam?.hedef && (
-        <section className="ana-bant acik-kapsam bg-[#f5f5f7] !py-6" aria-label="Kaldığın yerden devam et">
+        <section className="ana-bant acik-kapsam bg-[var(--band)] !py-6" aria-label="Kaldığın yerden devam et">
           <Link
             href={dersAdresi(devam.a.slug, devam.hedef.id)}
             data-renk={kursSimgesi(devam.a.slug).renk}
@@ -299,7 +294,7 @@ export default function AnaSayfa({
       </AnaBant>
 
       {/* Döşemeler: açık gri kareler beyaz zeminde (apple.com'un iki sütunlu ızgarası) */}
-      <section className="acik-kapsam ana-doseme bg-white" aria-label="Bölümler">
+      <section className="acik-kapsam ana-doseme bg-[var(--bg)]" aria-label="Bölümler">
         <ul className="mx-auto grid max-w-[1440px] grid-cols-2 gap-3 p-3">
           <Doseme
             simge={yerSimgesi("elektro")}
@@ -373,7 +368,7 @@ function Doseme({
   baglar: { href: string; label: string }[];
 }) {
   return (
-    <li className="flex flex-col items-center rounded-[var(--radius-tile)] bg-[#f5f5f7] px-8 pb-12 pt-14 text-center" data-renk={simge.renk}>
+    <li className="flex flex-col items-center rounded-[var(--radius-tile)] bg-[var(--band)] px-8 pb-12 pt-14 text-center" data-renk={simge.renk}>
       <h2 className="baslik-orta text-balance">{baslik}</h2>
       <p className="alt-baslik-kucuk mx-auto mt-2 max-w-[30rem] text-pretty text-muted">{alt}</p>
       <Eylemler className="mt-5">
@@ -388,23 +383,6 @@ function Doseme({
       </span>
       {not && <p className="mt-5 text-sm text-muted">{not}</p>}
     </li>
-  );
-}
-
-/**
- * Kapak görseli: kullanıcının kendi karakalem çizimi (cizim-spot.png). Çizimin gri zemini kenarlara doğru şeffaflaşıp
- * siyah bandın zeminine karışır; alt kenar dikey maskeyle bandın dibine erir.
- */
-function Kapak() {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src="/marka/cizim-spot.png"
-      alt="GuitarFlex kapağı: gitar çalan bir figürün karakalem çizimi"
-      width={1100}
-      height={1100}
-      className="mx-auto mt-8 block h-[520px] w-auto max-w-full [mask-image:linear-gradient(to_bottom,#000_72%,transparent)]"
-    />
   );
 }
 
