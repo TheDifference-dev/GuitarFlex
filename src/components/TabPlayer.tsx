@@ -118,11 +118,10 @@ function Player({ source, compact = false, onBpmChange, onPlayingChange }: Props
         // Worker'lar blob üzerinden açıldığı için yollar tam URL olmalı.
         const abs = (path: string) => new URL(path, window.location.href).href;
         const { view: v, zoom: z, horizontal: h } = display.current;
-        // Tab renkleri paletten (globals.css) okunur. Egzersiz modunda sarı kağıt (--paper-*) kullanılır.
+        // Tab renkleri paletten (globals.css) okunur.
         const css = getComputedStyle(document.documentElement);
         const color = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-        const ink = color(compact ? "--paper-ink" : "--sheet-ink", "#000000");
-        const line = color(compact ? "--paper-line" : "--muted", "#666666");
+        const ink = color("--sheet-ink", "#000000");
         const api = new at.AlphaTabApi(hostRef.current, {
           core: { fontDirectory: abs("/alphatab/font/"), scriptFile: abs(SCRIPT) },
           display: {
@@ -131,10 +130,10 @@ function Player({ source, compact = false, onBpmChange, onPlayingChange }: Props
             layoutMode: h ? at.LayoutMode.Horizontal : at.LayoutMode.Page,
             resources: {
               mainGlyphColor: ink,
-              secondaryGlyphColor: line,
-              staffLineColor: line,
+              secondaryGlyphColor: color("--muted", "#666666"),
+              staffLineColor: color("--muted", "#666666"),
               barSeparatorColor: ink,
-              barNumberColor: color(compact ? "--paper-accent" : "--accent", "#c00000"),
+              barNumberColor: color("--accent", "#c00000"),
             },
           },
           player: {
@@ -194,7 +193,7 @@ function Player({ source, compact = false, onBpmChange, onPlayingChange }: Props
       apiRef.current?.destroy();
       apiRef.current = null;
     };
-  }, [source, staveProfile, compact]);
+  }, [source, staveProfile]);
 
   // Görünen track ve görünüm türü
   useEffect(() => {
@@ -435,14 +434,9 @@ function Player({ source, compact = false, onBpmChange, onPlayingChange }: Props
         )}
       </div>
 
-      <div
-        ref={viewportRef}
-        className={`relative overflow-auto rounded-b-xl p-2 ${compact ? "max-h-[60vh] bg-[var(--paper)] text-[var(--paper-ink)]" : "max-h-[75vh] bg-[var(--sheet)] text-[var(--sheet-ink)]"}`}
-      >
-        {status === "loading" && <p className={`p-6 text-center text-sm ${compact ? "text-[var(--paper-line)]" : "text-muted"}`}>Tab yükleniyor…</p>}
-        {status === "error" && (
-          <p className={`p-6 text-center text-sm ${compact ? "text-red-700" : "text-red-400"}`}>Tab açılamadı. Dosya bozuk ya da desteklenmeyen bir formatta olabilir.</p>
-        )}
+      <div ref={viewportRef} className={`relative overflow-auto rounded-b-xl bg-[var(--sheet)] p-2 text-[var(--sheet-ink)] ${compact ? "max-h-[60vh]" : "max-h-[75vh]"}`}>
+        {status === "loading" && <p className="p-6 text-center text-sm text-muted">Tab yükleniyor…</p>}
+        {status === "error" && <p className="p-6 text-center text-sm text-red-400">Tab açılamadı. Dosya bozuk ya da desteklenmeyen bir formatta olabilir.</p>}
         <div ref={hostRef} />
       </div>
       {!compact && (
