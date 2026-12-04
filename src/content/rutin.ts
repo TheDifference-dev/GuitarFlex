@@ -54,9 +54,15 @@ export type RutinBlok = {
 export type IsinmaGrubu = "sol" | "sag" | "ifade" | "muzikal";
 export const ISINMA_GRUBU_ADI: Record<IsinmaGrubu, string> = { sol: "Sol el", sag: "Sağ el ve pena", ifade: "Legato ve ifade", muzikal: "Müzikal: gam, arpej, akor" };
 /** Kütüphanedeki ısınma: ders, tür, grup, işe yaradığı teknikler, tempo ve odak */
-export type Isinma = Omit<RutinBlok, "dakika"> & { grup: IsinmaGrubu; teknikler: TeknikId[] };
+export type Isinma = Omit<RutinBlok, "dakika"> & {
+  grup: IsinmaGrubu;
+  teknikler: TeknikId[];
+  /** Ağır blok: kütüphanede durur, açılabilir; ama günün ısınmasına önerilmez (soğuk elle sweep, tapping, geniş esneme;
+   *  EKIP-RAPORU.md › Gitarist, 4.12.2026). Bunlar teknik çalışmasının başında, el ısındıktan sonra çalınır. */
+  agir?: true;
+};
 
-const i = (ders: string, grup: IsinmaGrubu, tur: string, teknikler: TeknikId[], bpm: number, bpmAralik: [number, number], odak: string): Isinma => ({ ders: `kr2-${ders}`, grup, tur, teknikler, bpm, bpmAralik, odak });
+const i = (ders: string, grup: IsinmaGrubu, tur: string, teknikler: TeknikId[], bpm: number, bpmAralik: [number, number], odak: string, agir?: true): Isinma => ({ ders: `kr2-${ders}`, grup, tur, teknikler, bpm, bpmAralik, odak, ...(agir ? { agir } : {}) });
 
 /** Isınma kütüphanesi: Kromatik Isınma kursunun bütün dersleri (26) */
 export const ISINMALAR: Isinma[] = [
@@ -67,18 +73,18 @@ export const ISINMALAR: Isinma[] = [
   i("1-1-2", "sol", "Çapraz örümcek", ["legato", "tapping"], 70, [60, 110], "Çapraz dizilim: 1-3 alt telde, 2-4 üst telde."),
   i("1-2-1", "sol", "Diyagonal kromatik", ["alternate", "economy"], 70, [60, 110], "Kaymayı işaret parmağı yönetir."),
   i("1-2-2", "sol", "Diyagonal triole", ["alternate", "economy"], 80, [60, 120], "Üçlemenin ilk notası vuruşta; kayma duyulmasın."),
-  i("1-3-1", "sol", "Esneme", ["legato", "tapping"], 70, [50, 100], "Yüksek pozisyondan başla; ağrıda dur."),
+  i("1-3-1", "sol", "Esneme", ["legato", "tapping"], 70, [50, 100], "Yüksek pozisyondan başla; ağrıda dur.", true),
   i("2-0-1", "sag", "Alternate pena", ["alternate"], 70, [60, 110], "Sekizlik → triole → on altılık → altılık: tempo sabit."),
   i("2-0-2", "sag", "İç ve dış pena", ["alternate"], 70, [60, 120], "Zor olan geçişi (iç ya da dış) döngüye al."),
   i("2-1-1", "sag", "Tel atlama", ["alternate", "hybrid"], 70, [60, 110], "Atlanan tel susturulmuş; pena kısa ve düz."),
   i("2-1-2", "sag", "Arpej tel atlama", ["arpej", "hybrid", "alternate"], 80, [60, 120], "Aşağı – yukarı – aşağı – yukarı, iki tel atlaması."),
   i("2-2-1", "sag", "Economy pena", ["economy", "sweep"], 80, [60, 130], "Süpürme tek hareket: pena ikinci telde durur."),
-  i("2-2-2", "sag", "Sweep", ["sweep", "arpej"], 70, [60, 110], "Notalar ayrı çınlar; parmak yuvarlanır."),
+  i("2-2-2", "sag", "Sweep", ["sweep", "arpej"], 70, [60, 110], "Notalar ayrı çınlar; parmak yuvarlanır.", true),
   i("2-3-1", "sag", "Hybrid picking", ["hybrid"], 80, [60, 120], "Parmaklar avuca kıvrılır; ses pena kadar güçlü."),
   i("2-3-2", "sag", "Palm mute", ["palm", "ritim"], 90, [70, 140], "Aksanda avuç kalkar, hemen iner."),
   i("3-0-1", "ifade", "Legato", ["legato"], 80, [60, 120], "Pull-off teli yana çeker; ses ölçü boyunca düşmez."),
   i("3-0-2", "ifade", "Legato (3 nota/tel)", ["legato", "tapping"], 70, [60, 110], "Hammer-on isabetli, dinamik eşit."),
-  i("3-0-3", "ifade", "Tapping", ["tapping", "legato"], 80, [60, 120], "Tap parmağı teli yana çekerek kalkar."),
+  i("3-0-3", "ifade", "Tapping", ["tapping", "legato"], 80, [60, 120], "Tap parmağı teli yana çekerek kalkar.", true),
   i("3-1-1", "ifade", "Bend ve vibrato", ["bend"], 70, [60, 100], "Önce hedef nota, sonra bend: tepesi aynı perdede."),
   i("3-1-2", "ifade", "Vibrato ve slide", ["bend", "slide"], 70, [60, 100], "Vibrato hızı metronomla: dörtlükte iki dalga."),
   i("4-0-1", "muzikal", "Gam sekansı", ["alternate", "economy", "stil"], 80, [60, 130], "Grup başları vuruşta."),
@@ -109,22 +115,24 @@ function karistir<T>(xs: T[], tohum: number): T[] {
 }
 
 /**
- * Günün ısınması (dört farklı ısınma, 10 dk): 1) sol el açılışı (kromatik, örümcek, esneme …), 2–3) seçilen tekniklere uyan
+ * Günün ısınması (dört farklı ısınma, 10 dk; ağır bloklar — sweep, tapping, esneme — önerilmez): 1) sol el açılışı (kromatik, örümcek …), 2–3) seçilen tekniklere uyan
  * iki ısınma (teknik yoksa ya da uyan yetmezse sağ el ve ifade gruplarından), 4) müzikal kapanış (tekniğe uyan önce).
  * Aynı gün ve aynı tekniklerle hep aynı öneri; gün değişince ya da `oteleme` artınca başka ısınmalar.
  */
 export function gununIsinmasi(tarih: string, teknikler: TeknikId[], oteleme = 0): RutinBlok[] {
   const tohum = gunNumarasi(tarih) * 31 + oteleme * 7919 + teknikler.reduce((n, t) => n + t.length * 13 + t.charCodeAt(0), 0);
   const uyar = (x: Isinma) => x.teknikler.some((t) => teknikler.includes(t));
+  // Ağır bloklar (sweep, tapping, esneme) seçiciye girmez; kütüphanede açılabilir
+  const hafif = ISINMALAR.filter((x) => !x.agir);
   const secilen: Isinma[] = [];
   const al = (aday: Isinma[]) => {
     const x = aday.find((y) => !secilen.includes(y));
     if (x) secilen.push(x);
   };
-  const grup = (g: IsinmaGrubu) => karistir(ISINMALAR.filter((x) => x.grup === g), tohum + g.length);
+  const grup = (g: IsinmaGrubu) => karistir(hafif.filter((x) => x.grup === g), tohum + g.length);
   al(grup("sol"));
-  const orta = karistir(ISINMALAR.filter((x) => x.grup === "sag" || x.grup === "ifade"), tohum + 1);
-  const uyan = karistir(ISINMALAR.filter((x) => x.grup !== "muzikal" && uyar(x)), tohum + 2);
+  const orta = karistir(hafif.filter((x) => x.grup === "sag" || x.grup === "ifade"), tohum + 1);
+  const uyan = karistir(hafif.filter((x) => x.grup !== "muzikal" && uyar(x)), tohum + 2);
   // Seçilen her tekniğe önce birer ısınma (en çok iki), sonra kalan yer uyanlardan, sonra genel
   for (const t of karistir(teknikler, tohum + 3)) if (secilen.length < 3) al(uyan.filter((x) => x.teknikler.includes(t)));
   while (secilen.length < 3 && uyan.some((x) => !secilen.includes(x))) al(uyan);
