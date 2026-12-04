@@ -17,7 +17,7 @@
 export const RUTIN_KURSU = "kromatik-isinma";
 
 /** Günün tekniği: 20 dakikalık çalışmanın konusu ve süresinin sayıldığı kurslar (progress.ts oturum anahtarının öneki) */
-export type TeknikId = "alternate" | "economy" | "sweep" | "legato" | "tapping" | "bend" | "slide" | "palm" | "hybrid" | "arpej" | "ritim" | "akor" | "stil";
+export type TeknikId = "alternate" | "economy" | "sweep" | "legato" | "tapping" | "bend" | "slide" | "palm" | "hybrid" | "arpej" | "ritim" | "akor" | "stil" | "muzisyen" | "armoni";
 export type Teknik = { id: TeknikId; ad: string; kurslar: string[] };
 export const TEKNIKLER: Teknik[] = [
   { id: "alternate", ad: "Alternate Picking", kurslar: ["alternatif-pena"] },
@@ -33,7 +33,12 @@ export const TEKNIKLER: Teknik[] = [
   { id: "ritim", ad: "Ritim (Strumming)", kurslar: ["ritim-tarama"] },
   { id: "akor", ad: "Akorlar", kurslar: ["akorlar"] },
   { id: "stil", ad: "Stiller", kurslar: ["gf-stiller"] },
+  // Seviye Yolu'nun tablı dersleri bu kurslardan da gelir (04.12.2026): Bugün › Teknik süresi onlarda da sayılsın
+  { id: "muzisyen", ad: "Müzisyenlik", kurslar: ["gf-ekler"] },
+  { id: "armoni", ad: "Armoni", kurslar: ["armoni"] },
 ];
+/** Kursun tekniği (Seviye Yolu dersinin süresi hangi teknikte sayılır) */
+export const kursTeknigi = (kurs: string) => TEKNIKLER.find((t) => t.kurslar.includes(kurs))?.id;
 export const teknik = (id: string) => TEKNIKLER.find((t) => t.id === id);
 
 export type RutinBlok = {

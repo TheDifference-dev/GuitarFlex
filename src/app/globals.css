@@ -738,8 +738,9 @@ select option:checked {
     position: relative;
     display: flex;
     align-items: center;
-    min-height: min(620px, 72vh);
-    padding-block: 64px;
+    /* 04.12.2026: kapak kısaldı, altındaki "Bugünkü planın" kartı açılışta ilk ekranda görünsün */
+    min-height: min(460px, 54vh);
+    padding-block: 56px;
     text-align: left;
     background:
       linear-gradient(90deg, rgb(8 20 48 / 0.82) 0%, rgb(8 20 48 / 0.45) 38%, rgb(8 20 48 / 0) 62%),

@@ -9,9 +9,11 @@ import { getPopularSongs } from "@/lib/songs";
 import { songUrl } from "@/content/sarkilar";
 import { getYol, YOLLAR, yolSayim } from "@/lib/yollar";
 import type { IzgaraOgesi } from "@/components/site/SimgeIzgarasi";
+import { getYolSirasi } from "@/lib/seviye";
+import { bugunEslikleri, getBugunYollari } from "@/lib/bugun-veri";
 
 export default async function Home() {
-  const [courses, oyun, sarkilar] = await Promise.all([getCourses(), getOyun(), getPopularSongs()]);
+  const [courses, oyun, sarkilar, yolSirasi, bugunYollari] = await Promise.all([getCourses(), getOyun(), getPopularSongs(), getYolSirasi(), getBugunYollari()]);
   const kartlar = courses.map((c) => kursKarti(c));
   const aile = (a: string) => kartlar.filter((k) => k.aile === a);
   const dersSay = (ks: typeof kartlar) => ks.reduce((n, k) => n + k.ders, 0);
@@ -70,6 +72,7 @@ export default async function Home() {
       sayilar={{ elektroKurs: elektro.length, elektroDers: dersSay(elektro), akustikKurs: akustik.length, akustikDers: dersSay(akustik), eslik: BACKINGS.length }}
       sifirdan={kartlar.some((k) => k.slug === "sifirdan-baslangic-rehberi")}
       oyun={oyun}
+      plan={{ yolSirasi, yollar: bugunYollari, eslikler: bugunEslikleri() }}
     />
   );
 }

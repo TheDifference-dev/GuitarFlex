@@ -7,19 +7,18 @@ import { ISINMALAR, RUTIN_KURSU, TEKNIKLER } from "@/content/rutin";
 import { getCourse, getCourses } from "@/lib/courses";
 import { getOyun } from "@/lib/oyun-veri";
 import { gitarProgrami } from "@/lib/gitarTonu";
-import { yerSimgesi } from "@/lib/simge";
-import { getYol } from "@/lib/yollar";
-import { BACKINGS } from "@/content/dogaclama";
+import { getYolSirasi } from "@/lib/seviye";
+import { bugunEslikleri, getBugunYollari } from "@/lib/bugun-veri";
 import { LEVELS } from "@/content/seviyeler";
 import type { Level } from "@/content/types";
 
 export const metadata: Metadata = { title: "Bugün" };
 
 /** Bugün (eski adı Günlük Rutin; 04.12.2026): 1 Isınma (Isınma kütüphanesinden günün dört ısınması, 10 dk) · 2 Teknik
- *  (seçilen teknikler, seviye rozetleriyle; her biri kaldığın dersi yeni pencerede açar) · 3 Kulak ve sap (Kulak Eğitimi ve
- *  Klavye Görselleştirme yollarında sıradaki adım) · 4 Şarkı ve doğaçlama (kendi şarkıların ve günün eşliği) */
+ *  (Seviye Yolu'nda seviyenin sıradaki dersleri, sırayla; istenirse teknikleri kendin seçersin) · 3 Kulak, ritim ve sap
+ *  (Kulak Eğitimi, Ritim ve Klavye yollarında seviyendeki sıradaki adım) · 4 Şarkı ve doğaçlama (kendi şarkıların ve günün eşliği) */
 export default async function RutinPage() {
-  const [kurs, kurslar, oyun, kulak, klavye] = await Promise.all([getCourse(RUTIN_KURSU), getCourses(), getOyun(), getYol("kulak"), getYol("klavye")]);
+  const [kurs, kurslar, oyun, yollar, yolSirasi] = await Promise.all([getCourse(RUTIN_KURSU), getCourses(), getOyun(), getBugunYollari(), getYolSirasi()]);
   if (!kurs) notFound();
   const dersler = new Map(flatLessons(kurs).map((l) => [l.id, l]));
   const gorunen = new Map(kurslar.map((c) => [c.slug, c]));
@@ -58,28 +57,22 @@ export default async function RutinPage() {
       };
     }),
     kural: oyun?.gorevler ?? null,
-    // Kulak ve sap: iki yolun ana bölümlerindeki adımlar (yol sırasıyla); sıradaki geçilmemiş adım tarayıcıda seçilir
-    yollar: [kulak, klavye]
-      .filter((y): y is NonNullable<typeof y> => !!y)
-      .map((y) => {
-        const ana = new Map(y.bolumler.filter((b) => !b.ek).map((b) => [b.no, b.ad]));
-        return {
-          slug: y.slug,
-          ad: y.ad,
-          adimlar: y.adimlar.filter((a) => ana.has(a.bolum)).map((a) => ({ kod: a.kod, ad: a.ad, bolum: ana.get(a.bolum)! })),
-        };
-      }),
-    eslikler: BACKINGS.map((b) => ({ slug: b.slug, ad: b.title, ton: b.key, tur: b.style, bpm: b.bpm })),
+    // Kulak, ritim ve sap: üç yolun ana adımları (seviyeleriyle); sıradaki adım tarayıcıda öğrencinin seviyesinden seçilir
+    yollar,
+    eslikler: bugunEslikleri(),
+    yolSirasi,
   };
   return (
     <div data-kagit>
+      {/* Kısa başlık (04.12.2026): plan ilk ekranda görünsün; büyük simge ve vitrin başlığı yok */}
       <SayfaBasi
-        simge={yerSimgesi("rutin")}
+        sol
         kirinti={[{ label: "Bugün" }]}
         baslik="Bugün"
-        alt="Günün planı dört adımda: ısınma, seviyene uygun teknik, kulak ve sap, şarkı ve doğaçlama. Yaklaşık 45 dakika; kısa günde ilk iki adım yeter."
+        alt="Dört adım, sırayla: ısınma, teknik, kulak ve ritim, şarkı. Yaklaşık 45 dakika; kısa günde ilk iki adım yeter."
+        className="!pb-6 !pt-6"
       />
-      <Bant ton="gri" className="pt-10">
+      <Bant ton="gri" className="!pt-6">
         <RutinSayfasi veri={veri} />
       </Bant>
     </div>

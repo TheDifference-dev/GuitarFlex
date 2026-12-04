@@ -210,3 +210,46 @@ export async function getSeviyeYolu(): Promise<Record<Level, SeviyeVerisi>> {
   });
   return result;
 }
+
+/** Seviye Yolu sırasındaki tablı ders (Bugün › Teknik ve ana sayfadaki plan): k = "kurs/ders", a = ders adı, c = alt bölüm kodu */
+export type YolDersi = { k: string; a: string; c: string };
+/** Seviye Yolu'nun ders sırası: her seviye için tablı drill'ler, yolun sırasıyla (ana kurslar önce, ek ve stil kursu sonra) */
+export type YolSirasi = { seviye: Record<Level, YolDersi[]>; kurslar: Record<string, string> };
+
+/**
+ * "Bugün ne çalışayım?" sorusunun tek cevabı (04.12.2026, Arda: "NE ÇALIŞACAĞIM DİYE KAFAMIN KARIŞMAMASI LAZIM"): seviyenin
+ * tablı drill'leri tek sırada. Ana kursların alt bölümleri dört eksenden birlikte sıralanır (önkoşul derinliği, kurs sırası,
+ * alt bölüm kodu: Seviye Yolu sayfasındaki sıranın eksenler arası hali), ardından ek kurs ve stil kursu. Isınma kursu
+ * (günün ısınmasında zaten var) ve etütler girmez.
+ */
+export async function getYolSirasi(): Promise<YolSirasi> {
+  const [courses, sozluk] = await Promise.all([getCourses(), readSozluk()]);
+  const depthOf = depthFn(sozluk);
+  const isCopy = guideCopyTest(courses);
+  const elektro = courses.filter((c) => !isAcoustic(c) && c.slug !== ETUTLER && c.slug !== "kromatik-isinma");
+  const dersAdi = new Map<string, string>();
+  const kurslar: Record<string, string> = {};
+  for (const c of elektro) {
+    kurslar[c.slug] = c.cardTitle ?? c.title;
+    for (const s of c.sections) for (const ch of s.chapters) for (const l of ch.lessons) dersAdi.set(lessonKey(c.slug, l.id), l.title);
+  }
+  const satirlar = elektro.map((c, i) => ({ slug: c.slug, rows: rowsOf(c, i, depthOf, sozluk, isCopy) }));
+  const ozel = new Set([EK_KURS, STIL_KURSU]);
+  const seviye = {} as Record<Level, YolDersi[]>;
+  for (const level of LEVELS) {
+    const at = (f: (slug: string) => boolean) => sortRows(satirlar.filter((x) => f(x.slug)).flatMap((x) => x.rows.filter((r) => r.level === level)));
+    const sira = [...at((s) => !ozel.has(s)), ...at((s) => s === EK_KURS), ...at((s) => s === STIL_KURSU)];
+    const gorulen = new Set<string>();
+    seviye[level] = sira.flatMap((r) =>
+      r.lessons
+        .filter((d) => d.tab && !gorulen.has(d.key) && gorulen.add(d.key))
+        .map((d) => ({ k: d.key, a: dersAdi.get(d.key) ?? d.key, c: r.code })),
+    );
+  }
+  return { seviye, kurslar };
+}
+
+/** Teori yolu adımının Seviye Yolu seviyesi (adımın kendi seviyesi, yoksa bölümün etiketi) */
+export function yolAdimSeviyesi(y: Yol, a: YolAdim): Level | undefined {
+  return adimSeviyesi(y, a);
+}

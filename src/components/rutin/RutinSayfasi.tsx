@@ -2,19 +2,27 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Check, ChevronLeft, ChevronRight, Coffee, ExternalLink, Pause, Play, Plus, RotateCcw, Search } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Coffee, ExternalLink, ListChecks, Pause, Play, Plus, RotateCcw, Route, Search } from "lucide-react";
 import SongsterrBag from "@/components/SongsterrBag";
 import { songsterrAdresi, songsterrBaglantisi } from "@/lib/songsterr";
 import TabPlayer, { type DevamKomutu, type TabSource } from "@/components/TabPlayer";
 import { formatClock } from "@/components/CourseView";
 import { ISINMA_GRUBU_ADI, RUTIN_KURSU, gununIsinmasi, teknik, type IsinmaGrubu, type RutinBlok, type TeknikId } from "@/content/rutin";
+import { LEVELS } from "@/content/seviyeler";
 import { lessonKey } from "@/content/courses";
 import type { Level } from "@/content/types";
 import { SEVIYE } from "@/content/seviyeler";
 import { addPracticeTime, today, useProgress } from "@/lib/progress";
 import { defterIsle, disKayit, durumAyarla, kayitAc, songsterrKaydi, sureEkle, useDefter, type Kayit, type KayitBilgisi } from "@/lib/defter";
 import { gorevler, gunler, kurallar, type Gorev, type GorevKurali } from "@/lib/oyun";
-import { gununTeknikleri, teknikleriYaz, useTeknikSecimi } from "@/lib/gunun-teknikleri";
+import { teknikleriYaz } from "@/lib/gunun-teknikleri";
+import { gununEsligi, siradakiAdim, useBugunPlani, type BugunPlani } from "@/lib/bugun-plani";
+import type { BugunEsligi, BugunYolu } from "@/lib/bugun-veri";
+import type { YolSirasi } from "@/lib/seviye";
+import { seviyeIlerlemesi, yolDersiAdresi, yolumYaz } from "@/lib/yolum";
+import { kursSimgesi } from "@/lib/simge";
+import UygulamaSimgesi from "@/components/site/UygulamaSimgesi";
+import SeviyeSecici from "./SeviyeSecici";
 
 export type RutinBlokVerisi = RutinBlok & { baslik: string; aciklama: string; tex: string; hedefDk: number; href: string; guitarProgram?: number };
 /** Isınma kütüphanesinin bir ısınması (sunucudan: ders başlığı ve tab ile) */
@@ -33,28 +41,18 @@ export type RutinVerisi = {
   }[];
   /** İçerik paketindeki görev kuralları (yoksa varsayılanlar) */
   kural: GorevKurali | null;
-  /** Kulak ve sap: Kulak Eğitimi ve Klavye Görselleştirme yollarının ana adımları, sırayla */
-  yollar: {
-    slug: string;
-    ad: string;
-    adimlar: { kod: string; ad: string; bolum: string }[];
-  }[];
+  /** Kulak, ritim ve sap: Kulak Eğitimi, Ritim ve Klavye Görselleştirme yollarının ana adımları, sırayla (Seviye Yolu seviyesiyle) */
+  yollar: BugunYolu[];
   /** Doğaçlama eşlikleri: günün eşliği tarihe göre seçilir */
-  eslikler: {
-    slug: string;
-    ad: string;
-    ton: string;
-    tur: string;
-    bpm: number;
-  }[];
+  eslikler: BugunEsligi[];
+  /** Seviye Yolu'nun ders sırası: Teknik adımı (Seviye Yolu modu) sıradaki dersleri buradan alır */
+  yolSirasi: YolSirasi;
 };
 
 /** Kulak ve sap adımının günlük hedefi: iki yol adımı (gösterim; seri ve günlük görevler değişmez) */
 const KULAK_HEDEF = 2;
 /** Mola hatırlatıcısı: bugünkü toplam çalışma bu dakikayı geçince (her 25 dakikada) kısa mola önerilir */
 const MOLA_DK = 25;
-/** Basit tarih özeti: aynı gün hep aynı eşliği seçmek için */
-const gunSayisi = (t: string) => [...t].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 const VARSAYILAN_KURAL: GorevKurali = {
   egzersizDk: 35,
@@ -74,10 +72,11 @@ export default function RutinSayfasi({ veri }: { veri: RutinVerisi }) {
   const bugun = useBugun();
   const p = useProgress();
   const defter = useDefter();
-  const secim = useTeknikSecimi();
   const kural = veri.kural ?? VARSAYILAN_KURAL;
   const tarih = bugun ?? "2026-12-01";
-  const teknikler = gununTeknikleri(secim, tarih);
+  // Günün planı: Seviye Yolu modunda Teknik adımı yolun sıradaki dersleri (teknik seçmek gerekmez)
+  const plan = useBugunPlani(veri.yolSirasi, bugun);
+  const teknikler = plan.teknikler;
   const gv = gorevler(gunler(p, defter).get(tarih), kural, teknikler, tarih);
   const k = kurallar(kural, tarih);
   // Günün ısınması: kütüphaneden dört ısınma (tarih + teknikler); "Başka öner" ötelemeyi artırır
@@ -90,12 +89,12 @@ export default function RutinSayfasi({ veri }: { veri: RutinVerisi }) {
   const teoriBugun = bugun ? (p.teori[bugun] ?? 0) : 0;
   return (
     <div className="space-y-12">
-      <GunSeridi gv={gv} k={k} teori={teoriBugun} />
+      <GunSeridi gv={gv} k={k} teori={teoriBugun} siraVar={!!plan.sira} />
       <MolaNotu bugun={bugun} />
 
       <section id="isinma" className="scroll-mt-24 space-y-5" aria-labelledby="isinma-baslik">
         <AdimBasligi no={1} id="isinma-baslik" baslik="Isınma" sure={`${k.isinmaDk} dk`} tamam={gv[0].tamam}>
-          Isınma kütüphanesinden bugün için dört farklı ısınma: sol el açılışı, seçtiğin tekniklere uyan iki ısınma ve müzikal bir
+          Isınma kütüphanesinden bugün için dört farklı ısınma: sol el açılışı, bugünkü derslerine uyan iki ısınma ve müzikal bir
           kapanış. Her gün başka ısınmalar gelir. Zamanlayıcı tab çalarken işler, süre dolunca sıradaki blok açılır.
         </AdimBasligi>
         {/* Isınma değişince oynatıcı ve sayaç sıfırlanır */}
@@ -103,9 +102,9 @@ export default function RutinSayfasi({ veri }: { veri: RutinVerisi }) {
         <IsinmaKutuphanesi isinmalar={veri.isinmalar} bugunkuler={isinma.map((x) => x.ders)} teknikler={veri.teknikler} />
       </section>
 
-      <TeknikAdimi veri={veri} secili={teknikler} gorev={gv[1]} k={k} bugun={bugun} />
+      <TeknikAdimi veri={veri} plan={plan} secili={teknikler} gorev={gv[1]} k={k} bugun={bugun} />
 
-      <KulakSapAdimi yollar={veri.yollar} bugun={teoriBugun} />
+      <KulakSapAdimi yollar={veri.yollar} bugun={teoriBugun} seviye={plan.yolum.seviye} />
 
       <SarkiAdimi gorev={gv[2]} k={k} bugun={bugun} eslikler={veri.eslikler} />
     </div>
@@ -113,9 +112,9 @@ export default function RutinSayfasi({ veri }: { veri: RutinVerisi }) {
 }
 
 /** Üstteki dört adım: bugünkü durum ve adımlara atlama. Kulak ve sap adımı gösterimdir (günlük görev değil). */
-function GunSeridi({ gv, k, teori }: { gv: Gorev[]; k: ReturnType<typeof kurallar>; teori: number }) {
+function GunSeridi({ gv, k, teori, siraVar }: { gv: Gorev[]; k: ReturnType<typeof kurallar>; teori: number; siraVar: boolean }) {
   const kulak: Gorev = {
-    ad: "Kulak ve sap",
+    ad: "Kulak, ritim ve sap",
     deger: teori,
     hedef: KULAK_HEDEF,
     birim: "adım",
@@ -134,15 +133,15 @@ function GunSeridi({ gv, k, teori }: { gv: Gorev[]; k: ReturnType<typeof kuralla
     {
       no: 2,
       ad: gv[1].ad,
-      alt: gv[1].ad === "Teknik" ? "Seviyene uygun teknikleri seç" : "Seçtiğin kurslarda",
+      alt: siraVar ? "Seviye Yolu'nda sıradaki dersler" : gv[1].ad === "Teknik" ? "Seviyeni ya da tekniklerini seç" : "Seçtiğin kurslarda",
       sure: `${k.teknikDk} dk`,
       href: "#teknik",
       g: gv[1],
     },
     {
       no: 3,
-      ad: "Kulak ve sap",
-      alt: "Kulak Eğitimi ve Klavye yolunda",
+      ad: "Kulak, ritim ve sap",
+      alt: "Kulak, Ritim ve Klavye yolunda",
       sure: "5 dk",
       href: "#kulak",
       g: kulak,
@@ -480,18 +479,18 @@ function MolaNotu({ bugun }: { bugun: string | null }) {
 }
 
 /** 3 · Kulak ve sap: Kulak Eğitimi ve Klavye Görselleştirme yollarında sıradaki geçilmemiş adım; her gün ikişer adım öner */
-function KulakSapAdimi({ yollar, bugun }: { yollar: RutinVerisi["yollar"]; bugun: number }) {
+function KulakSapAdimi({ yollar, bugun, seviye }: { yollar: RutinVerisi["yollar"]; bugun: number; seviye: Level | null }) {
   const p = useProgress();
   return (
     <section id="kulak" className="scroll-mt-24 space-y-5" aria-labelledby="kulak-baslik" data-kulak-sap>
-      <AdimBasligi no={3} id="kulak-baslik" baslik="Kulak ve sap" sure="5 dk" tamam={bugun >= KULAK_HEDEF}>
-        Her gün kısa bir kulak ve sap çalışması: Kulak Eğitimi&apos;nde aralık ve akor tanıma, Klavye Görselleştirme&apos;de notaları sapta bulma. Kaldığın adım yeni pencerede açılır; bugün{" "}
-        {KULAK_HEDEF} adım geçmen yeterli.
+      <AdimBasligi no={3} id="kulak-baslik" baslik="Kulak, ritim ve sap" sure="5 dk" tamam={bugun >= KULAK_HEDEF}>
+        Her gün kısa bir pratik: Kulak Eğitimi&apos;nde aralık ve akor tanıma, Ritim&apos;de okuma ve zamanlama, Klavye&apos;de notaları sapta bulma. Her yolda {seviye ? "seviyendeki" : "kaldığın"}{" "}
+        sıradaki adım gösterilir ve yeni pencerede açılır; bugün herhangi {KULAK_HEDEF} adım geçmen yeterli.
       </AdimBasligi>
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="grid gap-3 md:grid-cols-3">
         {yollar.map((y) => {
           const gecti = (kod: string) => !!p.steps[`${y.slug}/${kod}`]?.passed;
-          const sira = y.adimlar.find((a) => !gecti(a.kod));
+          const sira = siradakiAdim(y.adimlar, gecti, seviye);
           const bitti = y.adimlar.filter((a) => gecti(a.kod)).length;
           return (
             <li key={y.slug} className="card flex flex-col gap-3 p-4 sm:p-5" data-kulak-yol={y.slug}>
@@ -506,13 +505,16 @@ function KulakSapAdimi({ yollar, bugun }: { yollar: RutinVerisi["yollar"]; bugun
                 {sira ? (
                   <>
                     <p className="mt-1 truncate font-semibold">{sira.ad}</p>
-                    <p className="truncate text-xs text-muted">{sira.bolum}</p>
+                    <p className="truncate text-xs text-muted">
+                      {sira.seviye ? `${sira.seviye} · ` : ""}
+                      {sira.bolum}
+                    </p>
                   </>
                 ) : (
                   <p className="mt-1 font-semibold text-ok">Yolun bütün ana adımları tamam. Tekrar için istediğin adımı aç.</p>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="mt-auto flex items-center gap-2">
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/10" aria-hidden>
                   <span
                     className="bar-fill block h-full rounded-full"
@@ -542,19 +544,142 @@ function KulakSapAdimi({ yollar, bugun }: { yollar: RutinVerisi["yollar"]; bugun
   );
 }
 
-/** 2 · Teknik: istediğin kadar teknik seç; her teknik tek satır: kaldığın ders ve onu yeni pencerede açan bağlantı */
-function TeknikAdimi({ veri, secili, gorev, k, bugun }: { veri: RutinVerisi; secili: TeknikId[]; gorev: Gorev; k: ReturnType<typeof kurallar>; bugun: string | null }) {
+/** Seviye Yolu modu: seviyenin sıradaki dersleri, sırayla; ilki "Şimdi". Ders bitince (süresi dolunca) sıradaki gelir. */
+function YolKuyrugu({ plan, yolSirasi, gorev, k }: { plan: BugunPlani; yolSirasi: YolSirasi; gorev: Gorev; k: ReturnType<typeof kurallar> }) {
+  const p = useProgress();
+  const secilen = plan.yolum.seviye!;
+  const sira = plan.sira!;
+  const { bitti, toplam } = seviyeIlerlemesi(yolSirasi.seviye[secilen], p);
+  const yuzde = toplam ? Math.round((bitti / toplam) * 100) : 0;
+  return (
+    <div className="card space-y-4 p-4 sm:p-5" data-yol-kuyrugu>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="flex min-w-0 flex-1 items-center gap-2 text-[15px]">
+          <Route size={17} className="shrink-0 text-accent" aria-hidden />
+          <span className="font-semibold">
+            Seviye Yolu · {secilen} {SEVIYE[secilen].ad}
+          </span>
+          <span className="tabular-nums text-muted">
+            · {bitti}/{toplam} ders · %{yuzde}
+          </span>
+        </p>
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-muted">Seviye</span>
+          <select value={secilen} onChange={(e) => yolumYaz({ seviye: e.target.value as Level })} className="h-9 rounded-lg border border-ink/15 bg-[var(--panel)] px-2 text-sm font-semibold" data-seviye-degistir>
+            {LEVELS.map((l) => (
+              <option key={l} value={l}>
+                {l} · {SEVIYE[l].ad}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" onClick={() => yolumYaz({ mod: "kendi" })} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--link)] hover:underline" data-kendim-secerim>
+          <ListChecks size={15} aria-hidden /> Teknikleri kendim seçeceğim
+        </button>
+      </div>
+
+      {sira.seviye !== secilen && (
+        <p className="rounded-xl bg-ok/[0.08] px-3 py-2 text-sm" role="status">
+          {secilen} seviyesinin bütün dersleri tamam. Dersler artık {sira.seviye} {SEVIYE[sira.seviye].ad} seviyesinden geliyor.{" "}
+          <button type="button" onClick={() => yolumYaz({ seviye: sira.seviye })} className="font-semibold text-[color:var(--link)] hover:underline">
+            {sira.seviye}&apos;e geç
+          </button>
+        </p>
+      )}
+
+      {sira.dersler.length ? (
+        <ol className="space-y-2" aria-label="Sıradaki dersler">
+          {sira.dersler.map((d, i) => {
+            const { kurs, href } = yolDersiAdresi(d);
+            const ilk = i === 0;
+            return (
+              <li key={d.k}>
+                <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border px-3 py-2.5 sm:flex-nowrap ${ilk ? "border-accent/50 bg-accent/[0.07]" : "border-ink/10 bg-ink/[0.03]"}`} data-yol-dersi={d.k}>
+                  <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${ilk ? "bg-accent text-accent-ink" : "bg-ink/[0.08]"}`}>{i + 1}</span>
+                  <UygulamaSimgesi simge={kursSimgesi(kurs)} boyut={32} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold leading-tight">{d.a}</span>
+                    <span className="block truncate text-xs text-muted">
+                      {ilk ? "Şimdi · " : ""}
+                      {yolSirasi.kurslar[kurs] ?? kurs} · {d.c}
+                    </span>
+                  </span>
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener"
+                    className={`${ilk ? "btn-primary" : "btn-secondary"} h-9 shrink-0 px-4 text-sm`}
+                    aria-label={`${d.a} dersini yeni pencerede aç`}
+                    data-yol-ac
+                  >
+                    {ilk ? <Play size={14} aria-hidden /> : null} {ilk ? "Başla" : "Aç"} <ExternalLink size={13} aria-hidden />
+                  </a>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <p className="text-sm font-semibold text-ok" role="status">
+          Seviye Yolu&apos;nun bütün tablı dersleri tamam. Tekrar için Seviye Yolu&apos;ndan istediğin alt bölümü aç.
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.08] pt-3 text-sm">
+        <span className="text-muted">
+          Bir ders süresi dolunca tamamlanır, sıradaki gelir. Bütün sıra:{" "}
+          <Link href={`/seviye/${secilen}`} className="font-semibold text-[color:var(--link)] hover:underline">
+            Seviye Yolu › {secilen}
+          </Link>
+        </span>
+        <span className="flex min-w-40 items-center gap-2 tabular-nums">
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/10" aria-hidden>
+            <span className={`block h-full rounded-full ${gorev.tamam ? "bg-ok" : "bar-fill"}`} style={{ width: `${Math.min(100, (gorev.deger / gorev.hedef) * 100)}%` }} />
+          </span>
+          <span className="font-semibold">
+            {Math.min(gorev.deger, gorev.hedef)}/{k.teknikDk} dk
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 2 · Teknik. Varsayılan (Seviye Yolu modu, 04.12.2026): seviyenin sıradaki dersleri, sırayla; seçim yok. İlk açılışta seviye
+ * sorulur. "Kendim seçeceğim" modunda eskisi gibi istediğin kadar teknik seç; her teknik tek satır: kaldığın ders.
+ */
+function TeknikAdimi({ veri, plan, secili, gorev, k, bugun }: { veri: RutinVerisi; plan: BugunPlani; secili: TeknikId[]; gorev: Gorev; k: ReturnType<typeof kurallar>; bugun: string | null }) {
   const p = useProgress();
   const defter = useDefter();
   const gun = bugun ? gunler(p, defter).get(bugun) : undefined;
   const satirlar = veri.teknikler.filter((t) => secili.includes(t.id));
   const degistir = (id: TeknikId) => bugun && teknikleriYaz(bugun, secili.includes(id) ? secili.filter((x) => x !== id) : [...secili, id]);
   const dk = (id: TeknikId) => Math.floor((teknik(id)?.kurslar ?? []).reduce((n, c) => n + (gun?.kurs[c] ?? 0), 0) / 60);
+  if (plan.yolum.mod === "yol")
+    return (
+      <section id="teknik" className="scroll-mt-24 space-y-5" aria-labelledby="teknik-baslik" data-teknik-adimi>
+        <AdimBasligi no={2} id="teknik-baslik" baslik="Teknik" sure={`${k.teknikDk} dk`} tamam={gorev.tamam}>
+          {plan.sira ? (
+            <>
+              Seviye Yolu&apos;nda sıradaki dersler, sırayla: seçim yapman gerekmez. Birinciyle başla; ders bitince sıradaki gelir. Bu derslerde toplam {k.teknikDk} dakika günün Teknik görevini
+              tamamlar.
+            </>
+          ) : (
+            <>Seviyeni bir kez seç; o seviyenin dersleri her gün Seviye Yolu sırasıyla burada gelir.</>
+          )}
+        </AdimBasligi>
+        {plan.sira ? <YolKuyrugu plan={plan} yolSirasi={veri.yolSirasi} gorev={gorev} k={k} /> : <SeviyeSecici sira={veri.yolSirasi} />}
+      </section>
+    );
   return (
     <section id="teknik" className="scroll-mt-24 space-y-5" aria-labelledby="teknik-baslik" data-teknik-adimi>
       <AdimBasligi no={2} id="teknik-baslik" baslik="Teknik" sure={`${k.teknikDk} dk`} tamam={gorev.tamam}>
         Bugün çalışacağın teknikleri seç; seçimin ertesi gün de kalır. Önce temel teknikler: rozet, tekniğin Seviye Yolu&apos;nda başladığı seviyedir. Her tekniğin yanında kaldığın ders var,
-        &quot;Aç&quot; onu kursunda yeni pencerede açar. Seçtiğin tekniklerde toplam {k.teknikDk} dakika görevi tamamlar.
+        &quot;Aç&quot; onu kursunda yeni pencerede açar. Seçtiğin tekniklerde toplam {k.teknikDk} dakika görevi tamamlar.{" "}
+        <button type="button" onClick={() => yolumYaz({ mod: "yol" })} className="inline-flex items-center gap-1 font-semibold text-[color:var(--link)] hover:underline" data-yola-don>
+          <Route size={14} aria-hidden /> Seviye Yolu sırasına dön
+        </button>
       </AdimBasligi>
 
       <div className="card space-y-4 p-4 sm:p-5" data-teknik-sec>
@@ -656,7 +781,7 @@ function TeknikAdimi({ veri, secili, gorev, k, bugun }: { veri: RutinVerisi; sec
 function SarkiAdimi({ gorev, k, bugun, eslikler }: { gorev: Gorev; k: ReturnType<typeof kurallar>; bugun: string | null; eslikler: RutinVerisi["eslikler"] }) {
   const defter = useDefter();
   // Bugünün eşliği: tarihe göre (aynı gün hep aynı); doğaçlamada çalınan süre "sarki:dogaclama/…" kaydına elle yazılır
-  const eslik = bugun && eslikler.length ? eslikler[gunSayisi(bugun) % eslikler.length] : null;
+  const eslik = gununEsligi(eslikler, bugun);
   const eslikKaydi: KayitBilgisi | null = eslik
     ? {
         id: `sarki:dogaclama/${eslik.slug}`,

@@ -4,18 +4,20 @@ import Link from "next/link";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { Check, ExternalLink, Flame, Trophy } from "lucide-react";
 import { dersAdresi, type KursAnahat, type KursKarti } from "@/lib/katalog";
-import { anahatDersleri, dersBitti, kartIlerleme, siradakiDers, sonCalisilan } from "@/lib/katalog-ilerleme";
+import { anahatDersleri, dersBitti, siradakiDers, sonCalisilan } from "@/lib/katalog-ilerleme";
 import { gorevler, gunler, seri, type OyunVeri } from "@/lib/oyun";
 import { formatDuration, streak, today, totalSeconds, useProgress } from "@/lib/progress";
 import type { Level } from "@/content/types";
-import { kursSimgesi, seviyeSimgesi, yerSimgesi, yolSimgesi, type SimgeRengi } from "@/lib/simge";
+import { seviyeSimgesi, yerSimgesi, yolSimgesi, type SimgeRengi } from "@/lib/simge";
 import SongsterrBag from "@/components/SongsterrBag";
 import { defterIsle, kayitAc, songsterrKaydi, useDefter } from "@/lib/defter";
 import { gununTeknikleri, useTeknikSecimi } from "@/lib/gunun-teknikleri";
 import SimgeIzgarasi, { type IzgaraOgesi } from "./SimgeIzgarasi";
 import UygulamaSimgesi from "./UygulamaSimgesi";
-import IlerlemeHalkasi from "./IlerlemeHalkasi";
 import { Eylemler, HapBag, MetinBag } from "./Vitrin";
+import BugunPlaniKarti from "./BugunPlaniKarti";
+import type { YolSirasi } from "@/lib/seviye";
+import type { BugunEsligi, BugunYolu } from "@/lib/bugun-veri";
 
 export type SeviyeBasamagi = { level: Level; ad: string; etut: string };
 export type TeoriYolu = { slug: string; href: string; ad: string; etiket: string; not: string };
@@ -81,7 +83,10 @@ export default function AnaSayfa({
   sifirdan,
   oyun,
   izgara,
+  plan,
 }: {
+  /** Ana sayfanın ilk kartı "Bugünkü planın" için: Seviye Yolu sırası, kulak/ritim/klavye yolları ve eşlikler */
+  plan: { yolSirasi: YolSirasi; yollar: BugunYolu[]; eslikler: BugunEsligi[] };
   izgara: IzgaraOgesi[];
   kartlar: KursKarti[];
   anahatlar: KursAnahat[];
@@ -129,35 +134,25 @@ export default function AnaSayfa({
         </div>
       </section>
 
-      {/* Kaldığın yerden devam et: yalnız ilerleme varsa, küçük kart */}
-      {devam?.hedef && (
-        <section className="ana-bant acik-kapsam bg-[var(--band)] !py-6" aria-label="Kaldığın yerden devam et">
-          <Link
-            href={dersAdresi(devam.a.slug, devam.hedef.id)}
-            data-renk={kursSimgesi(devam.a.slug).renk}
-            className="renkli-kart yukselen card mx-auto flex max-w-[720px] items-center gap-4 px-5 py-4 text-left"
-          >
-            <UygulamaSimgesi simge={kursSimgesi(devam.a.slug)} boyut={60} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-semibold text-muted">Kaldığın yerden devam et</span>
-              <span className="block truncate text-[19px] font-semibold leading-tight">{devam.hedef.title}</span>
-              <span className="block truncate text-sm text-muted">
-                {devam.a.title} · Bölüm {devam.hedef.bolum}
-              </span>
-            </span>
-            {devam.k && <IlerlemeHalkasi yuzde={kartIlerleme(p, devam.k).yuzde} boyut={52} />}
-            <span className="metin-bag shrink-0 text-[17px]">
-              Devam et <span aria-hidden>›</span>
-            </span>
-          </Link>
-        </section>
-      )}
+      {/* Bugünkü planın (04.12.2026): açılışta ilk bakılan yer; ne çalışılacağı adım adım yazar. "Kaldığın yerden devam et"
+          kartının yerini aldı (kaldığın ders, "kendim seçeceğim" modunda Teknik satırında) */}
+      <section className="ana-bant acik-kapsam bg-[var(--band)] !py-8 sm:!py-10" aria-label="Bugünkü planın">
+        <div className="mx-auto w-full max-w-[1100px] text-left">
+          <BugunPlaniKarti
+            yolSirasi={plan.yolSirasi}
+            yollar={plan.yollar}
+            eslikler={plan.eslikler}
+            kural={oyun?.gorevler ?? null}
+            devam={devam?.hedef ? { href: dersAdresi(devam.a.slug, devam.hedef.id), ad: devam.hedef.title } : null}
+          />
+        </div>
+      </section>
 
       {/* Kurslar: her teknik kendi renginde */}
       <AnaBant
         ton="beyaz"
-        baslik="İstediğin teknikten başla."
-        alt="Bugünün planı, akorlar, elektro teknikler ve teori yolları."
+        baslik="Bütün kurslar."
+        alt="Planın dışında bir şey çalışmak istediğinde: her teknik, akorlar ve teori yolları kendi kursunda."
         eylemler={
           <>
             <MetinBag href="/kurslar" buyuk>
