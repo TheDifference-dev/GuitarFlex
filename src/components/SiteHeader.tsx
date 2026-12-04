@@ -2,17 +2,21 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Menu as MenuIcon, User, X } from "lucide-react";
 import { SITE } from "@/config/site";
 import UygulamaSimgesi from "./site/UygulamaSimgesi";
 import SongsterrBag from "./SongsterrBag";
 import { yerSimgesi, type SimgeTanim } from "@/lib/simge";
+import { ARMONI_UNITELERI, OKUMA_KONULARI, SEVIYELER } from "@/content/teori/mufredat";
 
-/** songsterr: bağlantı Şarkı Kütüphanesini (Songsterr) uygulama içi pencerede açar; href yalnız web'de yedek */
-type Bag = { href: string; label: string; songsterr?: boolean };
-/** Sütun: başlık `href` alırsa başlığın kendisi bağlantıdır (aynı sayfaya giden kardeş seçeneklerin yerine geçen üst başlık) */
-type Sutun = { baslik: string; href?: string; items: Bag[] };
+/**
+ * songsterr: bağlantı Şarkı Kütüphanesini (Songsterr) uygulama içi pencerede açar; href yalnız web'de yedek.
+ * not: adın yanında soluk kısa bilgi (seviye, süre)
+ */
+type Bag = { href: string; label: string; songsterr?: boolean; not?: string };
+/** Sütun: başlık `href` alırsa başlığın kendisi bağlantıdır; altındaki seçenekler o başlığın alt başlıklarıdır */
+export type Sutun = { baslik: string; href?: string; items: Bag[] };
 type Menu = {
   id: string;
   label: string;
@@ -26,10 +30,11 @@ type Menu = {
 
 /**
  * Üst gezinme ve mega menüler (apple.com'daki gibi: büyük bağlantılı ilk sütun, yanında başlıklı listeler).
- * Kural: bir menüde AYNI SAYFAYA (ya da aynı sayfanın çapalarına) giden iki seçenek olmaz; bunlar tek bir bağlantıya
- * ya da bağlantılı sütun başlığına (Sutun.href) indirilir. Denetim: menuDenetle().
+ * Kurslar ve Teori'de her sütun bir başlık ve alt başlıklarıdır (04.12.2026, Arda: "alt başlıklar olsun"): başlık
+ * bölüm sayfasını açar, alt başlıklar o sayfanın bölümlerine kayar (#bolum-s1, #unite-3) ya da kursu açar.
+ * Kural: bir menüde aynı adrese giden iki seçenek olmaz (aynı sayfanın farklı bölümleri olabilir). Denetim: menuDenetle().
  */
-export const MENULER: Menu[] = [
+export const MENU_TABANI: Menu[] = [
   // 04.12.2026 (ekip raporu + tasarım anayasası): üst menü en fazla 5 öğe — Bugün, Kurslar, Teori, Şarkılar, İlerleme.
   // "Bugün ne çalışayım?" sorusunun cevabı tek yerde: Günlük Rutin'in yeni adı Bugün.
   {
@@ -49,22 +54,16 @@ export const MENULER: Menu[] = [
     label: "Kurslar",
     href: "/kurslar",
     active: (p) => ["/calis", "/akustik", "/elektro", "/kurslar", "/seviye"].some((x) => p.startsWith(x)) && !p.startsWith("/calis/armoni"),
-    buyuk: [{ href: "/kurslar", label: "Tüm Kurslar", simge: yerSimgesi("kurslar") }],
+    buyuk: [
+      { href: "/kurslar", label: "Tüm Kurslar", simge: yerSimgesi("kurslar") },
+      { href: "/seviye", label: "Seviye Yolu", simge: yerSimgesi("seviye") },
+    ],
+    // Sütunlar ve alt başlıkları içerikten gelir (lib/menu-veri.ts › getKursMenusu, layout'ta); bu liste yalnız yedek.
+    // Müzisyenlik menüde yok (04.12.2026): dersleri Seviye Yolu sırasında ve Tüm Kurslar'da.
     sutunlar: [
-      {
-        baslik: "Temel",
-        items: [
-          { href: "/calis/akorlar", label: "Akorlar" },
-          { href: "/calis/kromatik-isinma", label: "Isınma Kütüphanesi" },
-        ],
-      },
-      {
-        baslik: "Müzik ve Stil",
-        items: [
-          { href: "/calis/gf-stiller", label: "Stiller" },
-          { href: "/calis/gf-ekler", label: "Müzisyenlik Dersleri" },
-        ],
-      },
+      { baslik: "Akorlar", href: "/calis/akorlar", items: [] },
+      { baslik: "Günlük Isınma", href: "/calis/kromatik-isinma", items: [{ href: "/rutin#isinma", label: "Bugünün ısınması", not: "10 dk" }] },
+      { baslik: "Stiller", href: "/calis/gf-stiller", items: [] },
     ],
   },
   {
@@ -76,20 +75,19 @@ export const MENULER: Menu[] = [
       { href: "/teori", label: "Müzik Teorisi", simge: yerSimgesi("teori") },
       { href: "/sap-gezgini", label: "Sap Gezgini", simge: yerSimgesi("sap-gezgini") },
     ],
+    // Teori Dersleri beş seviyesiyle, Armoni üniteleriyle, Nota Okuma konularıyla, Pratik yollarıyla (müfredattan)
     sutunlar: [
-      {
-        baslik: "Öğren",
-        items: [
-          { href: "/teori/armoni", label: "Armoni" },
-          { href: "/teori/nota-okuma", label: "Nota Okuma" },
-        ],
-      },
+      { baslik: "Teori Dersleri", href: "/teori#dersler", items: SEVIYELER.map((s) => ({ href: `/teori#seviye-${s.no}`, label: s.ad })) },
+      { baslik: "Armoni", href: "/teori/armoni", items: ARMONI_UNITELERI.map((u) => ({ href: `/teori/armoni#unite-${u.no}`, label: u.ad })) },
+      { baslik: "Nota Okuma", href: "/teori/nota-okuma", items: OKUMA_KONULARI.map((k) => ({ href: `/teori/nota-okuma#konu-${k.no}`, label: k.ad })) },
       {
         baslik: "Pratik",
+        href: "/teori#pratik",
         items: [
           { href: "/teori/yol/ritim", label: "Ritim" },
           { href: "/teori/yol/klavye", label: "Klavye Görselleştirme" },
           { href: "/teori/yol/kulak", label: "Kulak Eğitimi" },
+          { href: "/teori/yol/okuma", label: "Okuma" },
         ],
       },
     ],
@@ -139,10 +137,10 @@ export const MENULER: Menu[] = [
   // Rig'im kaldırıldı (04.12.2026); son kod c6d1fa3 commit'inde, kayıtlar (gf-rig) bu bilgisayarda duruyor.
 ];
 
-/** Aynı menüde aynı sayfaya (çapası atılmış adres) giden seçenek çiftleri; boş dizi = kural sağlanıyor */
-export function menuDenetle(menuler: Menu[] = MENULER): string[] {
+/** Aynı menüde aynı adrese giden seçenek çiftleri; boş dizi = kural sağlanıyor */
+export function menuDenetle(menuler: Menu[] = MENU_TABANI): string[] {
   const out: string[] = [];
-  const sayfa = (h: string) => h.split("#")[0].replace(/\/$/, "") || "/";
+  const sayfa = (h: string) => h.replace(/\/(?=#|$)/, "") || "/";
   for (const m of menuler) {
     const goruldu = new Map<string, string>();
     const bags = [...m.buyuk, ...m.sutunlar.flatMap((s) => [...(s.href ? [{ href: s.href, label: s.baslik }] : []), ...s.items])];
@@ -159,8 +157,9 @@ const BUYUK_BAG =
   "inline-flex items-center gap-3 rounded-md font-[family-name:var(--font-display)] text-[24px] font-semibold leading-[1.1667] tracking-[0.009em] text-[#e8e8ed] transition hover:text-white hover:underline hover:underline-offset-4";
 const KUCUK_BAG = "rounded text-[12px] font-semibold leading-[1.34] text-[#e8e8ed] transition hover:text-white hover:underline hover:underline-offset-2";
 
-export default function SiteHeader() {
+export default function SiteHeader({ kurslar }: { kurslar?: Sutun[] }) {
   const pathname = usePathname();
+  const MENULER = useMemo(() => MENU_TABANI.map((m) => (m.id === "kurslar" && kurslar?.length ? { ...m, sutunlar: kurslar } : m)), [kurslar]);
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
   const [mobil, setMobil] = useState(false);
@@ -302,7 +301,10 @@ export default function SiteHeader() {
                       onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(null)}
                       className="mega gnav fixed inset-x-0 top-12 z-40"
                     >
-                      <div className="mx-auto grid max-w-[1024px] grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))] gap-11 px-6 pb-[84px] pt-10">
+                      <div
+                        className={`mx-auto grid px-6 pb-[84px] pt-10 ${m.sutunlar.length > 3 ? "max-w-[1180px] gap-9" : "max-w-[1024px] gap-11"}`}
+                        style={{ gridTemplateColumns: `minmax(0,${m.sutunlar.length > 3 ? 1.2 : 1.5}fr) repeat(${Math.max(3, m.sutunlar.length)},minmax(0,1fr))` }}
+                      >
                         <div>
                           <p className="mb-3.5 text-[12px] leading-4 text-[#aeaeb2]">{m.label}</p>
                           <ul className="space-y-2.5">
@@ -330,7 +332,7 @@ export default function SiteHeader() {
                             ) : (
                               <p className="mb-3.5 text-[12px] leading-4 text-[#aeaeb2]">{s.baslik}</p>
                             )}
-                            <ul className="space-y-2.5">
+                            <ul className="space-y-2">
                               {s.items.map((b) => (
                                 <li key={b.href + b.label}>
                                   {b.songsterr ? (
@@ -340,6 +342,7 @@ export default function SiteHeader() {
                                   ) : (
                                     <Link href={b.href} className={`${KUCUK_BAG} inline-block`}>
                                       {b.label}
+                                      {b.not && <span className="ml-1.5 text-[11px] font-medium text-[#aeaeb2]">{b.not}</span>}
                                     </Link>
                                   )}
                                 </li>
@@ -401,17 +404,30 @@ export default function SiteHeader() {
                       </Link>
                     ),
                   )}
-                  {m.sutunlar.flatMap((s) => [...(s.href ? [{ href: s.href, label: s.baslik }] : []), ...s.items] as Bag[]).map((b) =>
-                    b.songsterr ? (
-                      <SongsterrBag key={b.href + b.label} className="block py-1 text-sm font-semibold text-text/85">
-                        {b.label}
-                      </SongsterrBag>
-                    ) : (
-                      <Link key={b.href + b.label} href={b.href} className="block py-1 text-sm font-semibold text-text/85">
-                        {b.label}
-                      </Link>
-                    ),
-                  )}
+                  {m.sutunlar.map((s) => (
+                    <div key={s.baslik} className="mt-2">
+                      {s.href ? (
+                        <Link href={s.href} className="block py-1.5 text-[15px] font-semibold text-text/90">
+                          {s.baslik} ›
+                        </Link>
+                      ) : (
+                        <p className="py-1.5 text-[15px] font-semibold text-text/60">{s.baslik}</p>
+                      )}
+                      <div className="flex flex-wrap gap-x-4 border-l border-white/10 pl-3">
+                        {s.items.map((b) =>
+                          b.songsterr ? (
+                            <SongsterrBag key={b.href + b.label} className="py-1.5 text-[13px] font-medium text-text/75">
+                              {b.label}
+                            </SongsterrBag>
+                          ) : (
+                            <Link key={b.href + b.label} href={b.href} className="py-1.5 text-[13px] font-medium text-text/75">
+                              {b.label}
+                            </Link>
+                          ),
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
