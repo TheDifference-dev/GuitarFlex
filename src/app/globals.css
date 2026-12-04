@@ -385,7 +385,8 @@ h3 {
   outline-offset: 2px;
 }
 /* Şarkı Kütüphanesi araması: odak halkasını kutunun kendisi (focus-within kenarlığı) gösterir */
-input[data-sarki-ara]:focus-visible {
+input[data-sarki-ara]:focus-visible,
+input[data-arama-girdi]:focus-visible {
   outline: none;
 }
 
@@ -867,6 +868,10 @@ select option:checked {
   .mega-perde {
     animation: perde-ac 0.24s ease;
   }
+  /* Alt başlık değişince sağdaki içerik yumuşakça gelir */
+  .mega-icerik {
+    animation: perde-ac 0.16s ease;
+  }
 
   /* Bölüm etiketi: küçük, yarı kalın, ikincil renk (iOS bölüm başlığı) */
   .eyebrow {
@@ -927,6 +932,7 @@ select option:checked {
     transition: none;
   }
   .mega,
+  .mega-icerik,
   .mega-perde {
     animation: none;
   }

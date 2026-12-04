@@ -1,54 +1,16 @@
 import Link from "next/link";
 import { SITE } from "@/config/site";
+import { MENU_TABANI } from "@/lib/menu-tabani";
 
-/** Alt bilgideki site haritası (apple.com'daki gibi küçük, gri, sütunlu) */
-const SUTUNLAR: { baslik: string; items: { href: string; label: string }[] }[] = [
-  {
-    baslik: "Bugün ve Kurslar",
-    items: [
-      { href: "/rutin", label: "Bugün" },
-      { href: "/seviye", label: "Seviye Yolu" },
-      { href: "/kurslar", label: "Tüm Kurslar" },
-      { href: "/calis/akorlar", label: "Akorlar" },
-      { href: "/calis/kromatik-isinma", label: "Isınma Kütüphanesi" },
-    ],
-  },
-  {
-    baslik: "Teori",
-    items: [
-      { href: "/teori", label: "Müzik Teorisi" },
-      { href: "/teori/armoni", label: "Armoni" },
-      { href: "/teori/nota-okuma", label: "Nota Okuma" },
-      { href: "/teori/yol/ritim", label: "Ritim" },
-      { href: "/teori/yol/klavye", label: "Klavye Görselleştirme" },
-      { href: "/teori/yol/kulak", label: "Kulak Eğitimi" },
-    ],
-  },
-  {
-    baslik: "Şarkılar",
-    items: [
-      { href: "/sarki-kutuphanesi", label: "Şarkı Kütüphanesi" },
-      { href: "/sarki-kutuphanesi/rehber", label: "Rehber Şarkılar" },
-      { href: "/sarki-kutuphanesi/tum", label: "Tüm Şarkılar" },
-      { href: "/sarkilar/dogaclama", label: "Doğaçlama Çal" },
-      { href: "/kutuphane", label: "Tab Oynatıcı" },
-    ],
-  },
-  {
-    baslik: "İlerleme",
-    items: [
-      { href: "/profil", label: "Profil" },
-      { href: "/defter", label: "Çalışma Defteri" },
-      { href: "/araclar", label: "Metronom" },
-      { href: "/sap-gezgini", label: "Sap Gezgini" },
-    ],
-  },
-];
+/**
+ * Alt bilgideki site haritası (apple.com'daki gibi küçük, gri, sütunlu): üst menünün aynısı. Sütun başlığı ana başlığın
+ * sayfası, altındakiler alt başlıklar (menü değişince harita da değişir).
+ */
+const SUTUNLAR = MENU_TABANI.map((m) => ({ baslik: m.label, href: m.href, items: m.altlar.map((a) => ({ href: a.href, label: a.baslik })) }));
 
 /** Alt satırdaki küçük yardımcı bağlantılar (apple.com'daki yasal bağlantılar satırı gibi) */
 const ALT_BAGLAR = [
   { href: "/", label: "Ana Sayfa" },
-  { href: "/profil", label: "İlerleme" },
   { href: "/marka", label: "Marka" },
 ];
 
@@ -64,7 +26,11 @@ export default function Altbilgi() {
         <nav aria-label="Site haritası" className="grid grid-cols-5 gap-x-5 pt-5">
           {SUTUNLAR.map((s) => (
             <div key={s.baslik}>
-              <h2 className="mb-[0.8em] font-sans text-[12px] font-semibold leading-4 tracking-[-0.01em] text-heading">{s.baslik}</h2>
+              <h2 className="mb-[0.8em] font-sans text-[12px] font-semibold leading-4 tracking-[-0.01em] text-heading">
+                <Link href={s.href} className="rounded hover:underline">
+                  {s.baslik}
+                </Link>
+              </h2>
               <ul className="space-y-[0.6em]">
                 {s.items.map((b) => (
                   <li key={b.href + b.label}>

@@ -62,7 +62,7 @@ export default function OyunPaneli({ oyun, kurslar }: { oyun: OyunVeri; kurslar:
         <Kutu ikon={<UygulamaSimgesi simge={yerSimgesi("puan")} boyut={24} />} etiket="Başarım puanı" deger={`${xp} XP`} not={`${kazanilan.length} / ${oyun.basarimlar.length} başarım`} />
       </div>
 
-      <section className="card p-5">
+      <section id="gorevler" className="card scroll-mt-16 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-semibold">Günlük görevler</h2>
           {!s.bugunTamam ? <p className="text-sm text-accent">Serini korumak için bugün en az 1 görevi tamamla!</p> : null}
@@ -100,7 +100,7 @@ export default function OyunPaneli({ oyun, kurslar }: { oyun: OyunVeri; kurslar:
         </p>
       </section>
 
-      <section className="card p-5">
+      <section id="madalyalar" className="card scroll-mt-16 p-5">
         <h2 className="font-semibold">Ders madalyaları</h2>
         <p className="mt-1 text-sm text-muted">
           Her ders, hedef süresi her dolduğunda bir kademe yükselir: hedefin 1 katı Bronz I, 5 katı Gümüş I, 9 katı Altın I, 13 katı Platin I, 17 katı Elmas I, 20 katı Elmas IV. Usta kademesi sınavla kazanılır.
@@ -126,7 +126,7 @@ export default function OyunPaneli({ oyun, kurslar }: { oyun: OyunVeri; kurslar:
         </details>
       </section>
 
-      <section>
+      <section id="basarimlar" className="scroll-mt-16">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <h2 className="mr-2 font-semibold">Başarımlar</h2>
           {["", ...kategoriler].map((k) => (

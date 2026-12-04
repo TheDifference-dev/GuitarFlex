@@ -43,7 +43,7 @@ export default function ProgressDashboard({ courses, oyun, kurslar = [] }: { cou
       {oyun ? <OyunPaneli oyun={oyun} kurslar={kurslar} /> : <SummaryStrip />}
 
       {oyun ? null : (
-        <section className="card p-5">
+        <section id="rutbe" className="card scroll-mt-16 p-5">
           <h2 className="font-semibold">Rütbe yolu</h2>
           <ol className="mt-4 flex flex-wrap gap-2">
             {RANKS.map((r) => (
@@ -61,7 +61,7 @@ export default function ProgressDashboard({ courses, oyun, kurslar = [] }: { cou
         </section>
       )}
 
-      <section className="card p-5">
+      <section id="son-gunler" className="card scroll-mt-16 p-5">
         <h2 className="font-semibold">Son {DAYS} gün</h2>
         <div className="mt-4 grid grid-cols-7 gap-1.5 sm:grid-cols-[repeat(35,minmax(0,1fr))]">
           {days.map((d) => (
@@ -76,7 +76,7 @@ export default function ProgressDashboard({ courses, oyun, kurslar = [] }: { cou
       </section>
 
       {oyun ? null : (
-        <section>
+        <section id="rozetler" className="scroll-mt-16">
           <h2 className="mb-3 font-semibold">Rozetler</h2>
           <div className="grid gap-3 sm:grid-cols-3">
             {badges(p, courses).map((b) => (
@@ -92,7 +92,7 @@ export default function ProgressDashboard({ courses, oyun, kurslar = [] }: { cou
         </section>
       )}
 
-      <section>
+      <section id="kurslar" className="scroll-mt-16">
         <h2 className="mb-3 font-semibold">Kurslar</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((t) => {
@@ -109,7 +109,7 @@ export default function ProgressDashboard({ courses, oyun, kurslar = [] }: { cou
         </div>
       </section>
 
-      <section className="card p-5">
+      <section id="son-calismalar" className="card scroll-mt-16 p-5">
         <h2 className="font-semibold">Son çalışmalar</h2>
         {recent.length === 0 ? (
           <p className="mt-2 text-sm text-muted">Henüz kayıt yok. Bir egzersiz açıp çalışmaya başla.</p>

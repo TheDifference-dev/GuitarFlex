@@ -3,185 +3,134 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Menu as MenuIcon, User, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Menu as MenuIcon, Search, User, X } from "lucide-react";
 import { SITE } from "@/config/site";
 import UygulamaSimgesi from "./site/UygulamaSimgesi";
 import SongsterrBag from "./SongsterrBag";
-import { yerSimgesi, type SimgeTanim } from "@/lib/simge";
-import { ARMONI_UNITELERI, OKUMA_KONULARI, SEVIYELER } from "@/content/teori/mufredat";
+import Arama from "./Arama";
+import { menuleriKur, sayfaYolu } from "@/lib/menu-tabani";
+import type { AltBaslik, Bag, Menu, MenuIcerigi } from "@/lib/menu-tipleri";
 
-/**
- * songsterr: bağlantı Şarkı Kütüphanesini (Songsterr) uygulama içi pencerede açar; href yalnız web'de yedek.
- * not: adın yanında soluk kısa bilgi (seviye, süre)
- */
-type Bag = { href: string; label: string; songsterr?: boolean; not?: string };
-/** Sütun: başlık `href` alırsa başlığın kendisi bağlantıdır; altındaki seçenekler o başlığın alt başlıklarıdır */
-export type Sutun = { baslik: string; href?: string; items: Bag[] };
-type Menu = {
-  id: string;
-  label: string;
-  /** Üst bağlantının gittiği bölüm sayfası */
-  href: string;
-  active: (p: string) => boolean;
-  /** Mega menünün ilk sütunu: uygulama simgeli büyük bağlantılar */
-  buyuk: (Bag & { simge: SimgeTanim })[];
-  sutunlar: Sutun[];
-};
-
-/**
- * Üst gezinme ve mega menüler (apple.com'daki gibi: büyük bağlantılı ilk sütun, yanında başlıklı listeler).
- * Kurslar ve Teori'de her sütun bir başlık ve alt başlıklarıdır (04.12.2026, Arda: "alt başlıklar olsun"): başlık
- * bölüm sayfasını açar, alt başlıklar o sayfanın bölümlerine kayar (#bolum-s1, #unite-3) ya da kursu açar.
- * Kural: bir menüde aynı adrese giden iki seçenek olmaz (aynı sayfanın farklı bölümleri olabilir). Denetim: menuDenetle().
- */
-export const MENU_TABANI: Menu[] = [
-  // 04.12.2026 (ekip raporu + tasarım anayasası): üst menü en fazla 5 öğe — Bugün, Kurslar, Teori, Şarkılar, İlerleme.
-  // "Bugün ne çalışayım?" sorusunun cevabı tek yerde: Günlük Rutin'in yeni adı Bugün.
-  {
-    id: "bugun",
-    label: "Bugün",
-    href: "/rutin",
-    active: (p) => p.startsWith("/rutin"),
-    buyuk: [
-      { href: "/rutin", label: "Bugün", simge: yerSimgesi("rutin") },
-      { href: "/seviye", label: "Seviye Yolu", simge: yerSimgesi("seviye") },
-    ],
-    sutunlar: [],
-  },
-  {
-    // Teknik Egzersizler (/elektro) Tüm Kurslar'ın alt kümesiydi: sayfa /kurslar'a yönlenir.
-    id: "kurslar",
-    label: "Kurslar",
-    href: "/kurslar",
-    active: (p) => ["/calis", "/akustik", "/elektro", "/kurslar", "/seviye"].some((x) => p.startsWith(x)) && !p.startsWith("/calis/armoni"),
-    buyuk: [
-      { href: "/kurslar", label: "Tüm Kurslar", simge: yerSimgesi("kurslar") },
-      { href: "/seviye", label: "Seviye Yolu", simge: yerSimgesi("seviye") },
-    ],
-    // Sütunlar Tüm Kurslar'ın gruplarıyla aynı; alt başlıkları içerikten gelir (lib/menu-veri.ts › getKursMenusu, layout'ta).
-    // Bu liste yalnız yedek. Müzisyenlik menüde yok (04.12.2026): dersleri Seviye Yolu sırasında ve Tüm Kurslar'da.
-    sutunlar: [
-      {
-        baslik: "Akorlar ve Günlük Isınma",
-        href: "/kurslar#grup-akor",
-        items: [
-          { href: "/calis/akorlar", label: "Akorlar" },
-          { href: "/calis/kromatik-isinma", label: "Isınma Kütüphanesi" },
-          { href: "/rutin#isinma", label: "Bugünün ısınması", not: "10 dk" },
-        ],
-      },
-      { baslik: "Elektro Gitar Teknikleri", href: "/kurslar#grup-elektro", items: [] },
-      { baslik: "Stiller", href: "/kurslar#grup-ileri", items: [{ href: "/calis/gf-stiller", label: "Stiller kursu" }] },
-    ],
-  },
-  {
-    id: "teori",
-    label: "Teori",
-    href: "/teori",
-    active: (p) => p.startsWith("/teori") || p.startsWith("/calis/armoni") || p.startsWith("/sap-gezgini"),
-    buyuk: [{ href: "/teori", label: "Müzik Teorisi", simge: yerSimgesi("teori") }],
-    // Alt başlıklar Teori sayfasının bölümleriyle aynı sırada (04.12.2026, Arda): Kitaplar · Pratik · Teori Dersleri
-    sutunlar: [
-      {
-        baslik: "Kitaplar",
-        href: "/teori#kitaplar",
-        items: [
-          { href: "/teori/armoni", label: "Armoni", not: `${ARMONI_UNITELERI.length} ünite` },
-          { href: "/teori/nota-okuma", label: "Nota Okuma", not: `${OKUMA_KONULARI.length} konu` },
-          { href: "/sap-gezgini", label: "Sap Gezgini" },
-        ],
-      },
-      {
-        baslik: "Pratik",
-        href: "/teori#pratik",
-        items: [
-          { href: "/teori/yol/ritim", label: "Ritim" },
-          { href: "/teori/yol/klavye", label: "Klavye Görselleştirme" },
-          { href: "/teori/yol/kulak", label: "Kulak Eğitimi" },
-        ],
-      },
-      { baslik: "Teori Dersleri", href: "/teori#dersler", items: SEVIYELER.map((s) => ({ href: `/teori#seviye-${s.no}`, label: s.ad })) },
-    ],
-  },
-  {
-    // Şarkı Kütüphanesi, doğaçlama ve tab oynatıcı tek menüde: çalınacak her şey burada.
-    id: "sarkilar",
-    label: "Şarkılar",
-    href: "/sarki-kutuphanesi",
-    active: (p) => p.startsWith("/sarki-kutuphanesi") || p.startsWith("/sarkilar") || p.startsWith("/kutuphane") || p.startsWith("/oynatici"),
-    buyuk: [
-      { href: "/sarki-kutuphanesi", label: "Şarkı Kütüphanesi", simge: yerSimgesi("sarki-kutuphanesi") },
-      { href: "/sarki-kutuphanesi/rehber", label: "Rehber Şarkılar", simge: yerSimgesi("sarkilar") },
-      { href: "/sarki-kutuphanesi/tum", label: "Tüm Şarkılar", simge: yerSimgesi("tum-sarkilar") },
-    ],
-    sutunlar: [
-      {
-        baslik: "Çal",
-        items: [
-          { href: "/sarkilar/dogaclama", label: "Doğaçlama Çal" },
-          { href: "/kutuphane", label: "Tab Oynatıcı" },
-        ],
-      },
-      {
-        baslik: "Songsterr",
-        items: [{ href: "https://www.songsterr.com/", label: "Songsterr'i aç", songsterr: true }],
-      },
-    ],
-  },
-  {
-    // Profil (görevler, seri, madalyalar), Çalışma Defteri ve metronom: çalışmanın kaydı ve araçları
-    id: "ilerleme",
-    label: "İlerleme",
-    href: "/profil",
-    active: (p) => p.startsWith("/profil") || p.startsWith("/marka") || p.startsWith("/defter") || p.startsWith("/araclar"),
-    buyuk: [
-      { href: "/profil", label: "Profil", simge: yerSimgesi("profil") },
-      { href: "/defter", label: "Çalışma Defteri", simge: yerSimgesi("defter") },
-    ],
-    sutunlar: [
-      {
-        baslik: "Araçlar",
-        items: [{ href: "/araclar", label: "Metronom" }],
-      },
-    ],
-  },
-  // Rig'im kaldırıldı (04.12.2026); son kod c6d1fa3 commit'inde, kayıtlar (gf-rig) bu bilgisayarda duruyor.
-];
-
-/** Aynı menüde aynı adrese giden seçenek çiftleri; boş dizi = kural sağlanıyor */
-export function menuDenetle(menuler: Menu[] = MENU_TABANI): string[] {
-  const out: string[] = [];
-  const sayfa = (h: string) => h.replace(/\/(?=#|$)/, "") || "/";
-  for (const m of menuler) {
-    const goruldu = new Map<string, string>();
-    const bags = [...m.buyuk, ...m.sutunlar.flatMap((s) => [...(s.href ? [{ href: s.href, label: s.baslik }] : []), ...s.items])];
-    for (const b of bags) {
-      const k = sayfa(b.href);
-      if (goruldu.has(k)) out.push(`${m.label}: "${goruldu.get(k)}" ve "${b.label}" → ${k}`);
-      else goruldu.set(k, b.label);
-    }
-  }
-  return out;
+/** Şu anki sayfaya en uygun alt başlık: kendisi ya da öğelerinden/içeriğinden biri bu sayfaysa o, değilse ilki */
+function varsayilanAlt(m: Menu, p: string): string {
+  const icindeMi = (b: Bag): boolean => sayfaYolu(b.href) === p || (!!b.ic && b.ic.some((g) => g.items.some(icindeMi)));
+  const tam = m.altlar.find((a) => !a.href.includes("#") && sayfaYolu(a.href) === p);
+  const oge = m.altlar.find((a) => a.items.some((b) => icindeMi(b) || (sayfaYolu(b.href) !== "/" && p.startsWith(sayfaYolu(b.href) + "/"))));
+  return (tam ?? oge ?? m.altlar[0]).id;
 }
 
 const BUYUK_BAG =
-  "inline-flex items-center gap-3 rounded-md font-[family-name:var(--font-display)] text-[24px] font-semibold leading-[1.1667] tracking-[0.009em] text-[#e8e8ed] transition hover:text-white hover:underline hover:underline-offset-4";
+  "group/alt flex items-center gap-3 rounded-md py-1 font-[family-name:var(--font-display)] text-[21px] font-semibold leading-[1.2] tracking-[0.009em] transition hover:text-white";
 const KUCUK_BAG = "rounded text-[12px] font-semibold leading-[1.34] text-[#e8e8ed] transition hover:text-white hover:underline hover:underline-offset-2";
+const OGE_BAG = "rounded text-[14px] font-semibold leading-[1.3] text-white transition hover:underline hover:underline-offset-2";
+const SOLUK = "text-[11px] font-medium text-[#aeaeb2]";
 
-export default function SiteHeader({ kurslar }: { kurslar?: Sutun[] }) {
+/** Menüdeki tek bağlantı: Songsterr bağlantısı uygulama içi pencerede açılır */
+function MenuBag({ b, className, children }: { b: Bag; className: string; children?: React.ReactNode }) {
+  const ic = children ?? b.label;
+  return b.songsterr ? (
+    <SongsterrBag q={b.href} className={`${className} inline-flex items-center gap-1`}>
+      {ic} <ExternalLink size={11} aria-hidden className="opacity-70" />
+    </SongsterrBag>
+  ) : (
+    <Link href={b.href} className={className}>
+      {ic}
+    </Link>
+  );
+}
+
+/** Panelin sağı: seçili alt başlığın öğeleri ve her öğenin doğrudan içeriği */
+function AltIcerik({ a }: { a: AltBaslik }) {
+  if (!a.items.length)
+    return (
+      <div className="max-w-md">
+        <p className="text-[15px] leading-6 text-[#d1d1d6]">{a.aciklama}</p>
+        <Link href={a.href} className={`${KUCUK_BAG} mt-3 inline-flex items-center gap-1 !text-[14px]`}>
+          {a.baslik} sayfasını aç <ChevronRight size={12} aria-hidden />
+        </Link>
+      </div>
+    );
+  const icli = a.items.some((b) => b.ic?.length);
+  if (!icli) {
+    // Düz liste: kısa listeler tek sütun, uzunlar en çok dört sütuna bölünür
+    const sutun = Math.min(4, Math.ceil(a.items.length / 9));
+    return (
+      <div>
+        {a.aciklama && <p className="mb-4 max-w-xl text-[13px] leading-5 text-[#aeaeb2]">{a.aciklama}</p>}
+        <ul className="gap-x-10" style={{ columnCount: sutun }}>
+          {a.items.map((b) => (
+            <li key={b.href + b.label} className="mb-2.5 break-inside-avoid">
+              <MenuBag b={b} className={`${OGE_BAG} !text-[13px]`} />
+              {b.not && <span className={`${SOLUK} block`}>{b.not}</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  const n = a.items.length;
+  const sutun = n <= 6 ? n : n === 9 ? 3 : 4;
+  return (
+    <div className="grid gap-x-8 gap-y-7" style={{ gridTemplateColumns: `repeat(${sutun},minmax(0,1fr))` }}>
+      {a.items.map((b) => (
+        <div key={b.href + b.label} className="min-w-0" data-menu-ogesi>
+          <MenuBag b={b} className={OGE_BAG} />
+          {b.not && <span className={`${SOLUK} block`}>{b.not}</span>}
+          {b.ic?.map((g, i) => (
+            <div key={g.baslik ?? i} className="mt-2.5">
+              {g.baslik &&
+                (g.href ? (
+                  <Link href={g.href} className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#aeaeb2] hover:text-white">
+                    {g.baslik}
+                  </Link>
+                ) : (
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#aeaeb2]">{g.baslik}</p>
+                ))}
+              <ul className="space-y-1">
+                {g.items.map((x) => (
+                  <li key={x.href + x.label} className="leading-tight">
+                    <MenuBag b={x} className={`${KUCUK_BAG} font-medium !text-[#d1d1d6] hover:!text-white`} />
+                    {x.not && <span className="ml-1.5 whitespace-nowrap text-[10.5px] text-[#8e8e93]">{x.not}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function SiteHeader({ icerik }: { icerik?: MenuIcerigi }) {
   const pathname = usePathname();
-  const MENULER = useMemo(() => MENU_TABANI.map((m) => (m.id === "kurslar" && kurslar?.length ? { ...m, sutunlar: kurslar } : m)), [kurslar]);
+  const MENULER = useMemo(() => menuleriKur(icerik), [icerik]);
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
+  const [aktifAlt, setAktifAlt] = useState<string | null>(null);
   const [mobil, setMobil] = useState(false);
+  const [arama, setArama] = useState(false);
   const tetik = useRef<Record<string, HTMLAnchorElement | null>>({});
   const panel = useRef<Record<string, HTMLDivElement | null>>({});
   const zaman = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const altZaman = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const temizle = () => {
     if (zaman.current) clearTimeout(zaman.current);
     zaman.current = null;
   };
+  const altTemizle = () => {
+    if (altZaman.current) clearTimeout(altZaman.current);
+    altZaman.current = null;
+  };
+  /** Menüyü aç: alt başlık bu sayfaya uyan (yoksa ilk) olur */
+  const ac = (id: string | null) => {
+    altTemizle();
+    setOpen(id);
+    const m = MENULER.find((x) => x.id === id);
+    setAktifAlt(m ? varsayilanAlt(m, pathname) : null);
+  };
+
   // Esc: menüyü kapat, odağı üst bağlantıya geri ver
   useEffect(() => {
     if (!open && !mobil) return;
@@ -195,33 +144,79 @@ export default function SiteHeader({ kurslar }: { kurslar?: Sutun[] }) {
     return () => document.removeEventListener("keydown", tus);
   }, [open, mobil]);
 
-  useEffect(() => temizle, []);
+  // Arama: Ctrl/⌘+K her yerde, "/" yazı alanı dışında
+  useEffect(() => {
+    const tus = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const yazi = !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setOpen(null);
+        setArama((v) => !v);
+      } else if (e.key === "/" && !yazi && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setOpen(null);
+        setArama(true);
+      }
+    };
+    document.addEventListener("keydown", tus);
+    return () => document.removeEventListener("keydown", tus);
+  }, []);
 
-  /** Panelin içindeki bağlantılar arasında ok tuşlarıyla gezinme */
+  useEffect(
+    () => () => {
+      temizle();
+      altTemizle();
+    },
+    [],
+  );
+
+  /**
+   * Panelde ok tuşları: ↑/↓ aynı bölmede (solda alt başlıklar, sağda içerik), → sağ bölmeye, ← alt başlığa geçer.
+   * Soldaki ilk alt başlıkta ↑ üst bağlantıya döner.
+   */
   const panelTus = (id: string, e: ReactKeyboardEvent) => {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") return;
-    const linkler = [...(panel.current[id]?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? [])];
-    if (!linkler.length) return;
+    const kok = panel.current[id];
+    const odak = document.activeElement as HTMLElement | null;
+    if (!kok || !odak) return;
+    const bolme = odak.closest<HTMLElement>("[data-bolme]");
+    const sol = kok.querySelector<HTMLElement>('[data-bolme="sol"]');
+    const sag = kok.querySelector<HTMLElement>('[data-bolme="sag"]');
+    const linkler = (el: HTMLElement | null) => [...(el?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? [])];
+    if (e.key === "ArrowRight" && bolme === sol) {
+      e.preventDefault();
+      linkler(sag)[0]?.focus();
+      return;
+    }
+    if (e.key === "ArrowLeft" && bolme === sag) {
+      e.preventDefault();
+      sol?.querySelector<HTMLAnchorElement>("[data-aktif]")?.focus();
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    const l = linkler(bolme ?? kok);
+    if (!l.length) return;
     e.preventDefault();
-    const i = linkler.indexOf(document.activeElement as HTMLAnchorElement);
-    const n =
-      e.key === "Home" ? 0 : e.key === "End" ? linkler.length - 1 : e.key === "ArrowDown" ? Math.min(linkler.length - 1, i + 1) : i <= 0 ? -1 : i - 1;
-    if (n < 0) tetik.current[id]?.focus();
-    else linkler[n].focus();
+    const i = l.indexOf(odak as HTMLAnchorElement);
+    const n = e.key === "Home" ? 0 : e.key === "End" ? l.length - 1 : e.key === "ArrowDown" ? Math.min(l.length - 1, i + 1) : i - 1;
+    if (n < 0) {
+      if (bolme === sol) tetik.current[id]?.focus();
+      else l[0]?.focus();
+    } else l[n].focus();
   };
 
-  /** Üst bağlantılarda: ↓ menüyü açar ve ilk bağlantıya geçer; ←/→ üst öğeler arasında gezer */
+  /** Üst bağlantılarda: ↓ menüyü açar ve ilk alt başlığa geçer; ←/→ üst öğeler arasında gezer */
   const ustTus = (i: number, e: ReactKeyboardEvent) => {
     const m = MENULER[i];
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setOpen(m.id);
-      requestAnimationFrame(() => panel.current[m.id]?.querySelector<HTMLAnchorElement>("a[href]")?.focus());
+      ac(m.id);
+      requestAnimationFrame(() => panel.current[m.id]?.querySelector<HTMLAnchorElement>("[data-aktif]")?.focus());
     } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
       const j = (i + (e.key === "ArrowRight" ? 1 : MENULER.length - 1)) % MENULER.length;
       tetik.current[MENULER[j].id]?.focus();
-      if (open) setOpen(MENULER[j].id);
+      if (open) ac(MENULER[j].id);
     }
   };
 
@@ -236,7 +231,8 @@ export default function SiteHeader({ kurslar }: { kurslar?: Sutun[] }) {
         className={`uzay-kapsam sticky top-0 z-40 ${acikMenu ? "bg-[var(--gnav)]" : "gnav"}`}
         onMouseLeave={() => {
           temizle();
-          zaman.current = setTimeout(() => setOpen(null), 180);
+          altTemizle();
+          zaman.current = setTimeout(() => setOpen(null), 220);
         }}
         onMouseEnter={temizle}
         onBlur={(e) => {
@@ -267,6 +263,9 @@ export default function SiteHeader({ kurslar }: { kurslar?: Sutun[] }) {
             {MENULER.map((m, i) => {
               const aktif = m.active(pathname);
               const acik = open === m.id;
+              const alt = acik ? (m.altlar.find((a) => a.id === aktifAlt) ?? m.altlar[0]) : null;
+              // Ana başlık bağlantısı, bir alt başlık aynı sayfayı açıyorsa tekrar edilmez (Bugün › Bugünkü plan)
+              const hubAyri = !m.altlar.some((a) => a.href === m.href);
               return (
                 <li key={m.id} data-menu={m.id} className="relative flex items-center">
                   <Link
@@ -276,9 +275,10 @@ export default function SiteHeader({ kurslar }: { kurslar?: Sutun[] }) {
                     href={m.href}
                     onMouseEnter={() => {
                       temizle();
-                      // İlk açılışta küçük gecikme: imleç çubuğun üstünden geçerken menü açılıp kapanmasın
-                      if (open) setOpen(m.id);
-                      else zaman.current = setTimeout(() => setOpen(m.id), 110);
+                      // İlk açılışta kısa gecikme: imleç çubuğun üstünden geçerken menü açılıp kapanmasın
+                      if (open) {
+                        if (open !== m.id) ac(m.id);
+                      } else zaman.current = setTimeout(() => ac(m.id), 180);
                     }}
                     onClick={() => setOpen(null)}
                     onKeyDown={(e) => ustTus(i, e)}
@@ -294,15 +294,15 @@ export default function SiteHeader({ kurslar }: { kurslar?: Sutun[] }) {
                     aria-controls={`mega-${m.id}`}
                     aria-label={`${m.label} menüsü`}
                     onClick={() => {
-                      const ac = !acik;
-                      setOpen(ac ? m.id : null);
-                      if (ac) requestAnimationFrame(() => panel.current[m.id]?.querySelector<HTMLAnchorElement>("a[href]")?.focus());
+                      const yeni = !acik;
+                      ac(yeni ? m.id : null);
+                      if (yeni) requestAnimationFrame(() => panel.current[m.id]?.querySelector<HTMLAnchorElement>("[data-aktif]")?.focus());
                     }}
                     className="-ml-1.5 flex size-5 items-center justify-center rounded text-white/80 opacity-0 focus-visible:opacity-100"
                   >
                     <ChevronDown size={12} className={`transition ${acik ? "rotate-180" : ""}`} />
                   </button>
-                  {acik && (
+                  {acik && alt && (
                     <div
                       id={`mega-${m.id}`}
                       ref={(el) => {
@@ -310,57 +310,48 @@ export default function SiteHeader({ kurslar }: { kurslar?: Sutun[] }) {
                       }}
                       onKeyDown={(e) => panelTus(m.id, e)}
                       onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(null)}
-                      className="mega gnav fixed inset-x-0 top-12 z-40"
+                      className="mega gnav fixed inset-x-0 top-12 z-40 max-h-[calc(100dvh-3rem)] overflow-y-auto"
                     >
-                      <div
-                        className={`mx-auto grid px-6 pb-[84px] pt-10 ${m.sutunlar.length > 3 ? "max-w-[1180px] gap-9" : "max-w-[1024px] gap-11"}`}
-                        style={{ gridTemplateColumns: `minmax(0,${m.sutunlar.length > 3 ? 1.2 : 1.5}fr) repeat(${Math.max(3, m.sutunlar.length)},minmax(0,1fr))` }}
-                      >
-                        <div>
-                          <p className="mb-3.5 text-[12px] leading-4 text-[#aeaeb2]">{m.label}</p>
-                          <ul className="space-y-2.5">
-                            {m.buyuk.map((b) => (
-                              <li key={b.href + b.label}>
-                                {b.songsterr ? (
-                                  <SongsterrBag className={BUYUK_BAG}>
-                                    <UygulamaSimgesi simge={b.simge} boyut={32} /> {b.label} <ExternalLink size={16} aria-hidden className="opacity-70" />
-                                  </SongsterrBag>
-                                ) : (
-                                  <Link href={b.href} className={BUYUK_BAG}>
-                                    <UygulamaSimgesi simge={b.simge} boyut={32} /> {b.label}
+                      <div className="mx-auto grid max-w-[1280px] gap-12 px-8 pb-16 pt-9" style={{ gridTemplateColumns: "minmax(0,19rem) minmax(0,1fr)" }}>
+                        <div data-bolme="sol">
+                          {hubAyri ? (
+                            <Link href={m.href} className="mb-3 inline-flex items-center gap-1 rounded text-[12px] leading-4 text-[#aeaeb2] transition hover:text-white" data-ana-baslik>
+                              {m.label} <ChevronRight size={11} aria-hidden />
+                            </Link>
+                          ) : (
+                            <p className="mb-3 text-[12px] leading-4 text-[#aeaeb2]">{m.label}</p>
+                          )}
+                          <ul className="space-y-1.5">
+                            {m.altlar.map((a) => {
+                              const secili = a.id === alt.id;
+                              return (
+                                <li key={a.id}>
+                                  <Link
+                                    href={a.href}
+                                    data-alt-baslik={a.id}
+                                    data-aktif={secili ? "" : undefined}
+                                    aria-describedby={secili ? `mega-${m.id}-icerik` : undefined}
+                                    onMouseEnter={() => {
+                                      altTemizle();
+                                      // Çapraz geçişte araya giren alt başlık hemen açılmasın (imleç sağa giderken)
+                                      if (!secili) altZaman.current = setTimeout(() => setAktifAlt(a.id), 140);
+                                    }}
+                                    onMouseLeave={altTemizle}
+                                    onFocus={() => setAktifAlt(a.id)}
+                                    className={`${BUYUK_BAG} ${secili ? "text-white" : "text-[#e8e8ed]/60"}`}
+                                  >
+                                    <UygulamaSimgesi simge={a.simge} boyut={32} className={`shrink-0 transition ${secili ? "" : "opacity-75 group-hover/alt:opacity-100"}`} />
+                                    <span className="min-w-0">{a.baslik}</span>
+                                    <ChevronRight size={18} aria-hidden className={`ml-auto shrink-0 transition ${secili ? "opacity-80" : "opacity-0"}`} />
                                   </Link>
-                                )}
-                              </li>
-                            ))}
+                                </li>
+                              );
+                            })}
                           </ul>
                         </div>
-                        {m.sutunlar.map((s) => (
-                          <div key={s.baslik}>
-                            {s.href ? (
-                              <Link href={s.href} className={`${KUCUK_BAG} mb-3.5 inline-flex items-center gap-1 !text-[14px]`} data-sutun-basligi>
-                                {s.baslik} <ChevronRight size={12} aria-hidden className="opacity-70" />
-                              </Link>
-                            ) : (
-                              <p className="mb-3.5 text-[12px] leading-4 text-[#aeaeb2]">{s.baslik}</p>
-                            )}
-                            <ul className="space-y-2">
-                              {s.items.map((b) => (
-                                <li key={b.href + b.label}>
-                                  {b.songsterr ? (
-                                    <SongsterrBag className={`${KUCUK_BAG} inline-flex items-center gap-1`}>
-                                      {b.label} <ExternalLink size={11} aria-hidden />
-                                    </SongsterrBag>
-                                  ) : (
-                                    <Link href={b.href} className={`${KUCUK_BAG} inline-block`}>
-                                      {b.label}
-                                      {b.not && <span className="ml-1.5 text-[11px] font-medium text-[#aeaeb2]">{b.not}</span>}
-                                    </Link>
-                                  )}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
+                        <div data-bolme="sag" id={`mega-${m.id}-icerik`} data-alt-icerik={alt.id} key={alt.id} className="mega-icerik min-w-0">
+                          <AltIcerik a={alt} />
+                        </div>
                       </div>
                     </div>
                   )}
@@ -370,6 +361,21 @@ export default function SiteHeader({ kurslar }: { kurslar?: Sutun[] }) {
           </ul>
 
           <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(null);
+                setArama(true);
+              }}
+              className={ikonBtn}
+              title="Ara (Ctrl+K)"
+              aria-label="Ara"
+              aria-keyshortcuts="Control+K Meta+K /"
+              data-arama-ac
+              onMouseEnter={() => open && setOpen(null)}
+            >
+              <Search size={16} />
+            </button>
             <Link
               href="/profil"
               className={`${ikonBtn} ${pathname.startsWith("/profil") ? "!text-white" : ""}`}
@@ -393,53 +399,54 @@ export default function SiteHeader({ kurslar }: { kurslar?: Sutun[] }) {
           </div>
         </nav>
 
-        {/* Mobil menü: büyük bağlantılar ve sütunlar alt alta */}
+        {/* Mobil menü: akordeon (ana başlık › alt başlık › öğeler); daha derin içerik sayfalarda ve aramada */}
         {mobil && (
           <div
             id="mobil-menu"
-            className="max-h-[calc(100dvh-3rem)] overflow-y-auto border-t border-white/10 bg-[#081430] px-6 pb-8 pt-4 lg:hidden"
+            className="max-h-[calc(100dvh-3rem)] overflow-y-auto border-t border-white/10 bg-[#081430] px-6 pb-8 pt-2 lg:hidden"
             onClick={(e) => (e.target as HTMLElement).closest("a") && setMobil(false)}
           >
-            <div className="mx-auto grid max-w-xl gap-6">
+            <div className="mx-auto max-w-xl divide-y divide-white/10">
               {MENULER.map((m) => (
-                <div key={m.id}>
-                  <p className="mb-1 text-xs text-muted">{m.label}</p>
-                  {m.buyuk.map((b) =>
-                    b.songsterr ? (
-                      <SongsterrBag key={b.href + b.label} className="block py-1 text-2xl font-semibold tracking-tight">
-                        {b.label}
-                      </SongsterrBag>
-                    ) : (
-                      <Link key={b.href + b.label} href={b.href} className="block py-1 text-2xl font-semibold tracking-tight">
-                        {b.label}
+                <details key={m.id} className="group py-1" open={m.active(pathname) || undefined} data-mobil-menu={m.id}>
+                  <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-[22px] font-semibold tracking-tight text-white [&::-webkit-details-marker]:hidden">
+                    {m.label}
+                    <ChevronDown size={20} aria-hidden className="text-white/60 transition group-open:rotate-180" />
+                  </summary>
+                  <div className="space-y-1 pb-4">
+                    {!m.altlar.some((a) => a.href === m.href) && (
+                      <Link href={m.href} className="block py-1.5 text-[13px] font-medium text-white/60">
+                        {m.label} sayfası ›
                       </Link>
-                    ),
-                  )}
-                  {m.sutunlar.map((s) => (
-                    <div key={s.baslik} className="mt-2">
-                      {s.href ? (
-                        <Link href={s.href} className="block py-1.5 text-[15px] font-semibold text-text/90">
-                          {s.baslik} ›
-                        </Link>
-                      ) : (
-                        <p className="py-1.5 text-[15px] font-semibold text-text/60">{s.baslik}</p>
-                      )}
-                      <div className="flex flex-wrap gap-x-4 border-l border-white/10 pl-3">
-                        {s.items.map((b) =>
-                          b.songsterr ? (
-                            <SongsterrBag key={b.href + b.label} className="py-1.5 text-[13px] font-medium text-text/75">
-                              {b.label}
-                            </SongsterrBag>
-                          ) : (
-                            <Link key={b.href + b.label} href={b.href} className="py-1.5 text-[13px] font-medium text-text/75">
-                              {b.label}
+                    )}
+                    {m.altlar.map((a) =>
+                      a.items.length ? (
+                        <details key={a.id} className="group/alt">
+                          <summary className="flex cursor-pointer list-none items-center gap-3 py-2 text-white [&::-webkit-details-marker]:hidden">
+                            <UygulamaSimgesi simge={a.simge} boyut={32} />
+                            <span className="flex-1 text-[17px] font-semibold">{a.baslik}</span>
+                            <ChevronDown size={18} aria-hidden className="text-white/60 transition group-open/alt:rotate-180" />
+                          </summary>
+                          <div className="mb-2 ml-[14px] flex flex-col border-l border-white/10 pl-[26px]">
+                            <Link href={a.href} className="py-1.5 text-[14px] font-semibold text-white">
+                              {a.baslik} ›
                             </Link>
-                          ),
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                            {a.items.map((b) => (
+                              <MenuBag key={b.href + b.label} b={b} className="py-1.5 text-[14px] font-medium text-white/75">
+                                {b.label}
+                                {b.not && <span className="ml-1.5 text-[12px] text-white/45">{b.not}</span>}
+                              </MenuBag>
+                            ))}
+                          </div>
+                        </details>
+                      ) : (
+                        <Link key={a.id} href={a.href} className="flex items-center gap-3 py-2 text-[17px] font-semibold text-white">
+                          <UygulamaSimgesi simge={a.simge} boyut={32} /> {a.baslik}
+                        </Link>
+                      ),
+                    )}
+                  </div>
+                </details>
               ))}
             </div>
           </div>
@@ -447,6 +454,7 @@ export default function SiteHeader({ kurslar }: { kurslar?: Sutun[] }) {
       </header>
       {/* Mega menü açıkken sayfa bulanıklaşır ve hafifçe kararır (çubuğun arkası da: çubuk o sırada kendisi bulanıklaştırmaz) */}
       {acikMenu && <div aria-hidden className="mega-perde fixed inset-0 z-30 hidden bg-black/25 backdrop-blur-[20px] lg:block" onMouseEnter={() => setOpen(null)} />}
+      <Arama acik={arama} kapat={() => setArama(false)} />
     </>
   );
 }
