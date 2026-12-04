@@ -101,7 +101,10 @@
 
   --sheet: #fffaf0;
   --sheet-ink: #14213d;
-  --sheet-line: #b8ab88;
+  /* Nota ve tab çizgileri: krem kağıtta ≥ 3:1 (WCAG 1.4.11; eski #b8ab88 2:1 idi) */
+  --sheet-line: #958554;
+  /* Metin kutusu ve seçim kutusu kenarı: zeminde ≥ 3:1 */
+  --alan-kenar: #8c8572;
   --sheet-muted: #545c77;
   --sheet-cursor: #1d4fa8;
   --sheet-highlight: #c95f1a;
@@ -181,6 +184,7 @@
     --sheet: #0e1f4a;
     --sheet-ink: #f3ecd6;
     --sheet-line: #4f6aa8;
+    --alan-kenar: #6b7180;
     --sheet-muted: #a9b6d6;
     --sheet-cursor: #f2c230;
     --sheet-highlight: #f0a63c;
@@ -221,6 +225,7 @@
   --sheet: #0e1f4a;
   --sheet-ink: #f3ecd6;
   --sheet-line: #4f6aa8;
+  --alan-kenar: #6b7180;
   --sheet-muted: #a9b6d6;
   --sheet-cursor: #f2c230;
   --sheet-highlight: #f0a63c;
@@ -283,7 +288,10 @@
 
   --sheet: #fffaf0;
   --sheet-ink: #14213d;
-  --sheet-line: #b8ab88;
+  /* Nota ve tab çizgileri: krem kağıtta ≥ 3:1 (WCAG 1.4.11; eski #b8ab88 2:1 idi) */
+  --sheet-line: #958554;
+  /* Metin kutusu ve seçim kutusu kenarı: zeminde ≥ 3:1 */
+  --alan-kenar: #8c8572;
   --sheet-muted: #545c77;
   --sheet-cursor: #1d4fa8;
   --sheet-highlight: #c95f1a;
@@ -392,6 +400,11 @@ select,
 input,
 textarea {
   color: inherit;
+}
+/* Metin kutularının ince kenarı (border-ink/10) zeminde 3:1'in altında kalıyordu (WCAG 1.4.11): kenar --alan-kenar olur.
+   Hatalı alan (aria-invalid) kendi kırmızı kenarını korur. */
+:is(input:not([type="range"], [type="checkbox"], [type="radio"]), select, textarea):is(.border-ink\/10, .border-ink\/15, .border-ink\/20, .border-line):not([aria-invalid="true"], :focus) {
+  border-color: var(--alan-kenar);
 }
 select option {
   background: var(--panel);
@@ -938,5 +951,13 @@ body:has(main > :last-child > .bant-gri:last-child, main > .bant-gri:last-child)
   .uyg-simge {
     corner-shape: superellipse(1.6);
     border-radius: 28%;
+  }
+}
+
+/* Dokunmatik ekranda oynatıcı düğmeleri parmak boyunda (≥ 44 px; Apple HIG, WCAG 2.5.5). Fareyle aynı kalır. */
+@media (pointer: coarse) {
+  [data-kontrol-cubugu] button {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
   }
 }

@@ -89,7 +89,7 @@ export const DEFAULT_SITE_TEXTS: SiteTexts = {
     title: "Bugün Ne Çalışmalı?",
     text: "10 dakika ısınma, 20 dakika seçtiğin teknikler, sonra kendi şarkıların. Hepsi metronomla.",
     guides: [
-      { slug: "gunluk-rutin", href: "/rutin", title: "Günlük Rutin", text: "Her gün dört farklı ısınma (10 dk), seçtiğin tekniklerde kaldığın ders ve kendi şarkıların.", button: "Başla" },
+      { slug: "gunluk-rutin", href: "/rutin", title: "Bugün", text: "Her gün dört adım: ısınma (10 dk), seçtiğin tekniklerde kaldığın ders, kulak ve sap, şarkı ve doğaçlama.", button: "Başla" },
       { slug: "kromatik-isinma", title: "Isınma Kütüphanesi", text: "Permütasyon, örümcek, tel atlama, pena, legato, bend, gam, arpej ve akor ısınmaları.", button: "Aç" },
     ],
   },

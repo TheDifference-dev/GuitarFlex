@@ -170,8 +170,8 @@ export default function DefterSayfasi({ gunlukHedefDk }: { gunlukHedefDk: number
                     Rehber Şarkılar
                   </Link>{" "}
                   ·{" "}
-                  <Link href="/elektro" className="font-semibold text-[var(--link)]">
-                    Teknik Egzersizler
+                  <Link href="/kurslar" className="font-semibold text-[var(--link)]">
+                    Tüm Kurslar
                   </Link>
                 </>
               )}

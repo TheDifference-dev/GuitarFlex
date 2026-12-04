@@ -4,13 +4,13 @@ import { SITE } from "@/config/site";
 /** Alt bilgideki site haritası (apple.com'daki gibi küçük, gri, sütunlu) */
 const SUTUNLAR: { baslik: string; items: { href: string; label: string }[] }[] = [
   {
-    baslik: "Gitar Çalış",
+    baslik: "Bugün ve Kurslar",
     items: [
-      { href: "/elektro", label: "Elektro Gitar" },
+      { href: "/rutin", label: "Bugün" },
       { href: "/seviye", label: "Seviye Yolu" },
       { href: "/kurslar", label: "Tüm Kurslar" },
-      { href: "/sarkilar/dogaclama", label: "Doğaçlama Çal" },
-      { href: "/rutin", label: "Günlük Rutin" },
+      { href: "/calis/akorlar", label: "Akorlar" },
+      { href: "/calis/kromatik-isinma", label: "Isınma Kütüphanesi" },
     ],
   },
   {
@@ -30,23 +30,17 @@ const SUTUNLAR: { baslik: string; items: { href: string; label: string }[] }[] =
       { href: "/sarki-kutuphanesi", label: "Şarkı Kütüphanesi" },
       { href: "/sarki-kutuphanesi/rehber", label: "Rehber Şarkılar" },
       { href: "/sarki-kutuphanesi/tum", label: "Tüm Şarkılar" },
+      { href: "/sarkilar/dogaclama", label: "Doğaçlama Çal" },
+      { href: "/kutuphane", label: "Tab Oynatıcı" },
     ],
   },
   {
-    baslik: "Araçlar",
-    items: [
-      { href: "/araclar", label: "Pratik Araçları" },
-      { href: "/sap-gezgini", label: "Sap Gezgini" },
-      { href: "/kutuphane", label: "Tab Oynatıcı ve Dosyalarım" },
-      { href: "/oynatici", label: "Tab Arşivi" },
-    ],
-  },
-  {
-    baslik: "Profil",
+    baslik: "İlerleme",
     items: [
       { href: "/profil", label: "Profil" },
       { href: "/defter", label: "Çalışma Defteri" },
-      { href: "/marka", label: "Marka" },
+      { href: "/araclar", label: "Metronom" },
+      { href: "/sap-gezgini", label: "Sap Gezgini" },
     ],
   },
 ];

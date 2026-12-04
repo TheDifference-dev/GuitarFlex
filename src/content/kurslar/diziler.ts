@@ -18,7 +18,6 @@ export const gMajor3 = perString(run(G2, SCALE.major, 18), 3);
 export const aMinor3 = perString(run(A2, SCALE.minor, 18), 3);
 export const aDorian3 = perString(run(A2, SCALE.dorian, 18), 3);
 export const aHarm3 = perString(run(A2, SCALE.harmonicMinor, 18), 3);
-export const eMinor3 = perString(run(52, SCALE.minor, 18), 3, 6);
 /** Tel başına 4 nota, pozisyon kayarak */
 export const aMinor4 = perString(run(A2, SCALE.minor, 24), 4);
 

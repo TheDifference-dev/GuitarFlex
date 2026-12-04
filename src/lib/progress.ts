@@ -11,7 +11,14 @@ export type ExerciseProgress = {
   bestBpm: number;
   totalSeconds: number;
   lastPracticedAt: string;
+  /** En yüksek temiz tempo: dört ölçütü (temizlik, zamanlama, ton, dinamik) karşılayan çalışın gerçek temposu */
+  temizBpm?: number;
+  /** Hedef tempoda (ya da üstünde) temiz çalış sayısı; TEMIZ_HEDEF'e ulaşınca tablı ders tamamlanır */
+  temiz?: number;
 };
+
+/** Tablı dersin tamamlanması için hedef tempoda gereken temiz çalış sayısı (04.12.2026) */
+export const TEMIZ_HEDEF = 3;
 
 export type Session = {
   /** YYYY-MM-DD (yerel saat) */
@@ -102,33 +109,19 @@ export function today(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export function logPractice(exerciseId: string, seconds: number, bpm: number, completed: boolean) {
-  const p = read();
-  const prev = p.exercises[exerciseId];
-  const entry: ExerciseProgress = {
-    completed: completed || prev?.completed || false,
-    bestBpm: Math.max(prev?.bestBpm ?? 0, bpm),
-    totalSeconds: (prev?.totalSeconds ?? 0) + seconds,
-    lastPracticedAt: new Date().toISOString(),
-  };
-  write({
-    ...p,
-    exercises: { ...p.exercises, [exerciseId]: entry },
-    sessions: [...p.sessions, { date: today(), exerciseId, seconds, bpm, saat: new Date().getHours() }],
-  });
-}
-
 /**
  * Çalma süresini ekler; toplam süre hedefe ulaşınca dersi tamamlanmış sayar.
  * Aynı gün aynı derse ait kayıtlar tek oturum satırında birleşir.
  */
-export function addPracticeTime(key: string, seconds: number, bpm: number, targetSeconds: number) {
+/** Çalma süresini yazar. `sureyleTamamla` false ise (tablı ders) süre dersi tamamlamaz: tamamlama temiz çalışla olur */
+export function addPracticeTime(key: string, seconds: number, bpm: number, targetSeconds: number, sureyleTamamla = true) {
   if (seconds <= 0) return;
   const p = read();
   const prev = p.exercises[key];
   const total = (prev?.totalSeconds ?? 0) + seconds;
   const entry: ExerciseProgress = {
-    completed: (prev?.completed ?? false) || total >= targetSeconds,
+    ...prev,
+    completed: (prev?.completed ?? false) || (sureyleTamamla && total >= targetSeconds),
     bestBpm: Math.max(prev?.bestBpm ?? 0, bpm),
     totalSeconds: total,
     lastPracticedAt: new Date().toISOString(),
@@ -144,16 +137,25 @@ export function addPracticeTime(key: string, seconds: number, bpm: number, targe
   write({ ...p, exercises: { ...p.exercises, [key]: entry }, sessions });
 }
 
-export function setCompleted(exerciseId: string, completed: boolean) {
+/**
+ * Temiz çalışı kaydeder (öğrenci dört ölçütü işaretleyip onaylar). Gerçek tempo `bpm` hedefin altındaysa yalnız en iyi
+ * temiz tempo güncellenir; hedefte ya da üstündeyse sayaç artar ve TEMIZ_HEDEF'te ders tamamlanır.
+ */
+export function temizCalisKaydet(key: string, bpm: number, hedefBpm: number): { temiz: number; tamam: boolean; hedefte: boolean } {
   const p = read();
-  const prev = p.exercises[exerciseId] ?? { completed: false, bestBpm: 0, totalSeconds: 0, lastPracticedAt: new Date().toISOString() };
-  write({ ...p, exercises: { ...p.exercises, [exerciseId]: { ...prev, completed } } });
-}
-
-export function saveQuizScore(quiz: string, score: number) {
-  const p = read();
-  if ((p.quizBest[quiz] ?? 0) >= score) return;
-  write({ ...p, quizBest: { ...p.quizBest, [quiz]: score } });
+  const prev = p.exercises[key] ?? { completed: false, bestBpm: 0, totalSeconds: 0, lastPracticedAt: new Date().toISOString() };
+  const hedefte = bpm >= hedefBpm;
+  const temiz = (prev.temiz ?? 0) + (hedefte ? 1 : 0);
+  const tamam = prev.completed || temiz >= TEMIZ_HEDEF;
+  const entry: ExerciseProgress = {
+    ...prev,
+    temiz,
+    temizBpm: Math.max(prev.temizBpm ?? 0, bpm),
+    completed: tamam,
+    lastPracticedAt: new Date().toISOString(),
+  };
+  write({ ...p, exercises: { ...p.exercises, [key]: entry } });
+  return { temiz, tamam, hedefte };
 }
 
 /** Teori yolu adımının sonucunu kaydeder; geçilen adım geçilmiş kalır, en iyi yüzde saklanır */

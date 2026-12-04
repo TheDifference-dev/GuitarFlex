@@ -14,7 +14,7 @@ export default function ImprovPage() {
       <SongsNav />
       <SayfaBasi
         bas={false}
-        kirinti={[{ href: "/sarkilar", label: "Şarkı ve Sololar" }, { label: "Doğaçlama Çal" }]}
+        kirinti={[{ href: "/sarki-kutuphanesi", label: "Şarkılar" }, { label: "Doğaçlama Çal" }]}
         baslik="Doğaçlama Çal"
         alt={`Davul, bas ve ritim gitarından oluşan ${BACKINGS.length} eşlik kaydı. Bir kayıt seç, döngüye al ve önerilen gamlarla üzerine solo çal.`}
         ek={

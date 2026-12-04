@@ -53,7 +53,9 @@ export type SemaOlcu = {
 export type Sema = { olcu: [number, number]; olculer: SemaOlcu[] };
 export type SesVeri =
   | { tur: "melodi"; notalar: { m: number; d: number }[]; bpm: number }
-  | { tur: "akorlar"; akorlar: number[][]; sure: number };
+  | { tur: "akorlar"; akorlar: number[][]; sure: number }
+  /** Fonksiyonel kulak (Kulak › Ton İçinde Dereceler): ton kadansı (akorlar, her biri `sure` sn), kısa boşluk, sonra notalar */
+  | { tur: "kadans"; akorlar: number[][]; sure: number; notalar: number[] };
 export type BankaNokta = { s: number; f: number; tur: "kok" | "nota" | "soru" | "referans"; etiket?: string };
 type BankaOrtak = {
   id: string;

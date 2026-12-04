@@ -31,8 +31,6 @@ export const CHORD_TYPES: PitchSet[] = [
   { id: "dim", name: "Eksik (dim)", intervals: [0, 3, 6], kind: "chord" },
 ];
 
-export const ALL_SETS = [...SCALES, ...CHORD_TYPES];
-
 export function pitchAt(string: number, fret: number, tuning = STANDARD_TUNING): number {
   return tuning[string - 1] + fret;
 }

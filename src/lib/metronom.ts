@@ -28,7 +28,18 @@ export const OLCULER: Olcu[] = [
 export const BPM_EN_AZ = 30;
 export const BPM_EN_COK = 250;
 
-export type MetronomAyarlari = { bpm: number; olcu: OlcuId; ses: number };
+/**
+ * Tık modu (04.12.2026): "normal" her vuruş · "ikidort" yalnız 2 ve 4 (geri vuruşlar; swing ve groove hissi) ·
+ * "bosluk" iki ölçü tık, iki ölçü sessiz (iç saat: sessiz ölçülerde tempoyu sen tutarsın, tık döndüğünde yerinde misin?)
+ */
+export type TikModu = "normal" | "ikidort" | "bosluk";
+export const TIK_MODLARI: { id: TikModu; ad: string; aciklama: string }[] = [
+  { id: "normal", ad: "Her vuruş", aciklama: "Bütün vuruşlarda tık" },
+  { id: "ikidort", ad: "2 ve 4", aciklama: "Yalnız geri vuruşlarda tık (2 ve 4): groove ve swing hissi" },
+  { id: "bosluk", ad: "Boşluklu", aciklama: "İki ölçü tık, iki ölçü sessiz: iç saatini sınar" },
+];
+
+export type MetronomAyarlari = { bpm: number; olcu: OlcuId; ses: number; mod: TikModu };
 
 export type MetronomDurumu = MetronomAyarlari & {
   calisiyor: boolean;
@@ -37,7 +48,7 @@ export type MetronomDurumu = MetronomAyarlari & {
 };
 
 const KEY = "gf-metronom";
-const VARSAYILAN: MetronomAyarlari = { bpm: 80, olcu: "4/4", ses: 0.8 };
+const VARSAYILAN: MetronomAyarlari = { bpm: 80, olcu: "4/4", ses: 0.8, mod: "normal" };
 
 /** Normal sekmede planlama ufku; arka planda (gizli sekme) daha uzun tutulur.
  *  Ufuk, ana iş parçacığının en uzun takılmasından uzun olmalı: 200 ms'lik takılmada bile tık zamanında çalar. */
@@ -61,7 +72,15 @@ function ayarlariDuzelt(ham: unknown): MetronomAyarlari {
     bpm: typeof a.bpm === "number" ? bpmSinirla(a.bpm) : VARSAYILAN.bpm,
     olcu: typeof a.olcu === "string" && OLCULER.some((o) => o.id === a.olcu) ? (a.olcu as OlcuId) : VARSAYILAN.olcu,
     ses,
+    mod: typeof a.mod === "string" && TIK_MODLARI.some((m) => m.id === a.mod) ? (a.mod as TikModu) : VARSAYILAN.mod,
   };
+}
+
+/** Bu vuruş duyulur mu (tık modu): `olcuNo` başlangıçtan beri kaçıncı ölçü */
+export function tikDuyulur(mod: TikModu, vurus: number, olcuNo: number): boolean {
+  if (mod === "ikidort") return vurus % 2 === 1;
+  if (mod === "bosluk") return olcuNo % 4 < 2;
+  return true;
 }
 
 function ayarlariOku(): MetronomAyarlari {
@@ -109,6 +128,9 @@ export class MetronomMotoru {
   private yedekSaat: number | null = null;
   private sonraki = 0;
   private siradaki = 0;
+  /** Başlangıçtan beri çalınan ölçü (boşluklu modda sessiz ölçüleri seçer) */
+  private olcuNo = 0;
+  private ilkVurus = true;
   private kuyruk: Planlanan[] = [];
   /** Planlanmış ama henüz bitmemiş tıklar: durdurunca ufuktaki tıklar da susar */
   private sesler: { osc: OscillatorNode; t: number }[] = [];
@@ -158,8 +180,8 @@ export class MetronomMotoru {
 
   ayarla(a: Partial<MetronomAyarlari>, kaydet = true) {
     this.yukle();
-    const yeni = ayarlariDuzelt({ bpm: this.durum.bpm, olcu: this.durum.olcu, ses: this.durum.ses, ...a });
-    if (yeni.bpm === this.durum.bpm && yeni.olcu === this.durum.olcu && yeni.ses === this.durum.ses) return;
+    const yeni = ayarlariDuzelt({ bpm: this.durum.bpm, olcu: this.durum.olcu, ses: this.durum.ses, mod: this.durum.mod, ...a });
+    if (yeni.bpm === this.durum.bpm && yeni.olcu === this.durum.olcu && yeni.ses === this.durum.ses && yeni.mod === this.durum.mod) return;
     const olcuDegisti = yeni.olcu !== this.durum.olcu;
     if (olcuDegisti) this.siradaki %= olcuBul(yeni.olcu).vurus;
     if (this.cikisDugumu && this.ctx) this.cikisDugumu.gain.setTargetAtTime(this.sesKazanci(yeni.ses), this.ctx.currentTime, 0.01);
@@ -193,6 +215,8 @@ export class MetronomMotoru {
     // İlk tık için pay: ana iş parçacığı takıldıysa currentTime birkaç on ms geride görünebilir
     this.sonraki = ctx.currentTime + 0.1;
     this.siradaki = 0;
+    this.olcuNo = 0;
+    this.ilkVurus = true;
     this.kuyruk = [];
     this.yay({ calisiyor: true, vurus: -1 });
     this.saatiBaslat();
@@ -278,7 +302,9 @@ export class MetronomMotoru {
     const olcu = olcuBul(this.durum.olcu);
     while (this.sonraki < ufuk) {
       const v = this.siradaki % olcu.vurus;
-      this.tik(this.sonraki, v, olcu);
+      if (v === 0 && !this.ilkVurus) this.olcuNo++;
+      this.ilkVurus = false;
+      if (tikDuyulur(this.durum.mod, v, this.olcuNo)) this.tik(this.sonraki, v, olcu);
       this.kuyruk.push({ t: this.sonraki, vurus: v });
       this.onPlan?.(this.sonraki, simdi, v);
       this.sonraki += 60 / this.durum.bpm;

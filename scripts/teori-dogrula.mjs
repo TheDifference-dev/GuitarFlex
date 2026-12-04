@@ -723,6 +723,87 @@ dene("müfredat", () => {
   bekle(JSON.stringify(bol) === JSON.stringify(okuma.bolumler.map((b) => b.no)), "Nota Okuma kitabı", `konu bölümleri ${bol.join(",")} ≠ yol bölümleri ${okuma.bolumler.map((b) => b.no).join(",")}`);
 });
 
+// ── Kulak › Ton İçinde Dereceler (fonksiyonel kulak): kadans ve derece ↔ nota eşleşmesi ──────────────────
+// İçerik paketindeki "derece" (kadans + tek nota → derece seç) ve "derece-geri" (kadans + ezgi → sapta sırayla çal)
+// soruları burada bağımsız hesapla yeniden doğrulanır: kadans akorlarının kökü ve türü, notanın tondaki derecesi, doğru
+// şık, çeldiricilerin yanlış olduğu, açıklamadaki nota adı (harf adımı + arıza), sap konumlarının sesi.
+dene("kulak dereceleri", () => {
+  const kok = ["../GuitarFlex-icerik", "ozel-kaynak"].map((x) => path.resolve(x)).find((x) => existsSync(path.join(x, "icerik", "yollar", "kulak.json")));
+  if (!kok) return console.log("  (içerik paketi yok: kulak dereceleri atlandı)");
+  const kulak = JSON.parse(readFileSync(path.join(kok, "icerik", "yollar", "kulak.json"), "utf8"));
+  const bolum = kulak.bolumler.find((b) => b.ad === "Ton İçinde Dereceler");
+  bekle(!!bolum && !bolum.ek, "kulak dereceleri", "Ton İçinde Dereceler ana yolda değil");
+  if (!bolum) return;
+  // Yer: 2. bölümden hemen sonra, aralıklar (3. bölüm) önünde
+  const sira = kulak.bolumler.map((b) => b.no);
+  bekle(sira.indexOf(bolum.no) === sira.indexOf(2) + 1 && sira.indexOf(3) === sira.indexOf(bolum.no) + 1, "kulak dereceleri", `bölüm sırası ${sira.join(",")}`);
+  // Derece → [yarım ses, harf adımı]; "8" tonun bir oktav üstü
+  const DERECE = { 1: [0, 0], "♭2": [1, 1], 2: [2, 1], "♭3": [3, 2], 3: [4, 2], 4: [5, 3], "#4": [6, 3], 5: [7, 4], "♭6": [8, 5], 6: [9, 5], "♭7": [10, 6], 7: [11, 6], 8: [12, 0] };
+  const TR_AD = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
+  const trAd = (harf, ariza) => TR_AD["CDEFGAB".indexOf(harf)] + (ariza === 1 ? "#" : ariza === -1 ? "♭" : ariza === 0 ? "" : "?");
+  const adimlar = kulak.adimlar.filter((a) => a.bolum === bolum.no);
+  bekle(adimlar.length >= 8 && adimlar.length <= 15, "kulak dereceleri", `${adimlar.length} adım`);
+  let derece = 0;
+  let geri = 0;
+  for (const a of adimlar)
+    for (const q of a.alistirma.sorular ?? []) {
+      const y = `kulak ${q.id}`;
+      denetim++;
+      const v = q.veri ?? {};
+      const ton = notaCoz(v.ton);
+      const tonik = sesSinifi(v.ton);
+      const minor = v.soru === "derece" && v.minor === true;
+      bekle(q.ses?.tur === "kadans" && q.ses.akorlar.length === 4, y, "ses dört akorlu kadans değil");
+      // Kadans: I–IV–V–I (minör i–iv–V–i, V majör); her akor kök konumunda, bas en pes ses
+      const beklenen = [[0, minor], [5, minor], [7, false], [0, minor]];
+      q.ses.akorlar.forEach((ak, i) => {
+        const bas = Math.min(...ak);
+        const pcs = new Set(ak.map((m) => mod12(m - bas)));
+        const [iv, m] = beklenen[i];
+        bekle(mod12(bas - tonik) === iv, y, `${i + 1}. akorun kökü tonikten ${mod12(bas - tonik)} yarım ses`);
+        bekle(pcs.size === 3 && pcs.has(0) && pcs.has(m ? 3 : 4) && pcs.has(7), y, `${i + 1}. akor ${m ? "minör" : "majör"} değil (${ak})`);
+      });
+      bekle(q.metin.includes(`${trAd(ton.harf, ton.ariza)} ${minor ? "minör" : "majör"}`), y, "metinde ton adı yok");
+      if (v.soru === "derece") {
+        derece++;
+        const [m] = q.ses.notalar;
+        bekle(q.ses.notalar.length === 1 && m >= 40 && m <= 84, y, "kadanstan sonra gitar aralığında tek nota yok");
+        const yarim = mod12(m - tonik);
+        const dogru = q.secenekler.find((o) => o.id === q.dogru)?.ad.replace(". derece", "");
+        bekle(dogru in DERECE && mod12(DERECE[dogru][0]) === yarim, y, `doğru şık ${dogru}. derece, nota tonikten ${yarim} yarım ses`);
+        for (const o of q.secenekler) {
+          const d = o.ad.replace(". derece", "");
+          bekle(d in DERECE, y, `şık derece değil: ${o.ad}`);
+          if (o.id !== q.dogru) bekle(mod12(DERECE[d][0]) !== yarim, y, `çeldirici de doğru: ${o.ad}`);
+        }
+        bekle(new Set(q.secenekler.map((o) => o.ad)).size === q.secenekler.length && q.secenekler.length >= 2, y, "şıklar");
+        // Minör tonda yalnız doğal minör dereceleri, majör tonda (kromatik adım hariç) yalnız majör dereceleri
+        const kume = minor ? ["1", "2", "♭3", "4", "5", "♭6", "♭7"] : v.kromatik ? Object.keys(DERECE) : ["1", "2", "3", "4", "5", "6", "7", "8"];
+        bekle(kume.includes(dogru), y, `${dogru}. derece ${minor ? "minör" : "majör"} tonun derecelerinden değil`);
+        // Açıklamadaki nota adı: tonun harfinden derece kadar harf, sesi tonikten yarım ses
+        if (dogru in DERECE) {
+          const harf = HARFLER[(HARFLER.indexOf(ton.harf) + DERECE[dogru][1]) % 7];
+          let ariza = mod12(tonik + DERECE[dogru][0] - DOGAL_SES[harf]);
+          if (ariza > 6) ariza -= 12;
+          bekle(q.aciklama.startsWith(`${trAd(harf, ariza)}:`), y, `açıklamada nota ${trAd(harf, ariza)} değil (${q.aciklama.split(":")[0]})`);
+        }
+      } else if (v.soru === "derece-geri") {
+        geri++;
+        bekle(JSON.stringify(q.sesler) === JSON.stringify(q.ses.notalar) && q.sesler.length >= 3, y, "cevap kadanstan sonraki notalar değil");
+        q.sesler.forEach((m, i) => {
+          const d = v.dereceler[i];
+          bekle(d in DERECE && mod12(DERECE[d][0]) === mod12(m - tonik), y, `${i + 1}. nota ${d}. derece değil`);
+          const [tel, perde] = q.konumlar[i].split(":").map(Number);
+          bekle(perdeSesi(tel, perde) === m, y, `${i + 1}. konum (${q.konumlar[i]}) notanın sesi değil`);
+          bekle(perde >= q.sap.perde[0] && perde <= q.sap.perde[1], y, `${i + 1}. konum gösterilen perdelerin dışında`);
+        });
+        bekle(q.sap.noktalar.length > 0 && q.sap.noktalar.every((p) => p.etiket === "1" && mod12(perdeSesi(p.s, p.f) - tonik) === 0), y, "işaretli noktalar tonik değil");
+      } else bekle(false, y, `bilinmeyen soru türü ${v.soru}`);
+    }
+  bekle(derece > 0 && geri > 0, "kulak dereceleri", `derece ${derece}, geri çalma ${geri} soru`);
+  console.log(`  Kulak › Ton İçinde Dereceler: ${adimlar.length} adım · ${derece} derece + ${geri} geri çalma sorusu doğrulandı`);
+});
+
 // ── Sap Gezgini: gam/mod formülleri, hecelenen notalar ve konumlar ─────────
 dene("sap gezgini", () => {
   // Bağımsız tanımlar: modlar ana gamın döndürülmesi, diğerleri sabit aralık kalıbı

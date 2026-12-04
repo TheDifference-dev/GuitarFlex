@@ -44,10 +44,18 @@ export default async function Home() {
   });
 
   // Kurs simgeleri (ana ekran gibi): Günlük Rutin, görünen kurslar ve teori yolları, her biri kendi renginde
-  const izgara: IzgaraOgesi[] = [
-    { href: "/rutin", ad: "Günlük Rutin", simge: kursSimgesi("gunluk-rutin") },
+  const kursOgeleri: IzgaraOgesi[] = [
+    { href: "/rutin", ad: "Bugün", simge: kursSimgesi("gunluk-rutin") },
     ...kartlar.filter((k) => !k.status).map((k) => ({ href: `/calis/${k.slug}`, ad: kisaAd(k.slug, k.title), simge: kursSimgesi(k.slug) })),
-    ...yollar.map((y) => ({ href: y.href, ad: kisaAd(`yol:${y.slug}`, y.ad), simge: yolSimgesi(y.slug) })),
+  ];
+  // Aynı kısa ad iki simgede görünmesin (Armoni kursu ve Armoni Pratikleri yolu): yol tam adıyla yazılır
+  const adlar = new Set(kursOgeleri.map((o) => o.ad));
+  const izgara: IzgaraOgesi[] = [
+    ...kursOgeleri,
+    ...yollar.map((y) => {
+      const kisa = kisaAd(`yol:${y.slug}`, y.ad);
+      return { href: y.href, ad: adlar.has(kisa) ? y.ad : kisa, simge: yolSimgesi(y.slug) };
+    }),
   ];
 
   return (

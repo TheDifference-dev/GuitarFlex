@@ -11,7 +11,7 @@
 //  • Music Theory for Guitar (T. Zillio): ısınma "kafasız" olmasın — dört bölümün sonuncusu müzikal (gam, arpej, akor).
 import type { Course, Tags } from "../types.ts";
 import { fx, strokes, tex } from "../tex.ts";
-import { OPEN, SCALE, between, groups, inPosition, measures, perString, run, tabs, thirds, upDown, economyMarks, type Pos } from "../dizi.ts";
+import { SCALE, between, groups, inPosition, measures, perString, run, tabs, thirds, upDown, economyMarks, type Pos } from "../dizi.ts";
 import { chapter, etiketle, section, type LessonInput } from "./ortak.ts";
 
 const P = "kr2";
@@ -444,10 +444,10 @@ export const kromatikCourse: Course = {
   kind: "technique",
   guide: [
     "## Bu kurs ne işe yarar?",
-    "Günlük Rutin her gün bu kütüphaneden dört ısınma önerir (10 dakika; seçtiğin tekniklere göre). Burada her tipten ısınma egzersizi var: sol el (kromatik, örümcek, diyagonal, esneme), sağ el (alternate, iç/dış pena, tel atlama, economy, sweep, hybrid, palm mute), legato ve ifade (HO/PO, tapping, bend, vibrato, slide), müzikal ısınma (gam sekansları, arpej, CAGED akor geçişi, funk tarama).",
+    "Bugün ekranı her gün bu kütüphaneden dört ısınma önerir (10 dakika; seçtiğin tekniklere göre). Burada her tipten ısınma egzersizi var: sol el (kromatik, örümcek, diyagonal, esneme), sağ el (alternate, iç/dış pena, tel atlama, economy, sweep, hybrid, palm mute), legato ve ifade (HO/PO, tapping, bend, vibrato, slide), müzikal ısınma (gam sekansları, arpej, CAGED akor geçişi, funk tarama).",
     "## Nasıl çalışılır?",
     "Hepsi metronomla. Her dersin önerilen tempo aralığı var: alt sınırdan temiz başla, her tur 4–6 BPM artır, hata başlayınca bir basamak geri dön. Gerginlik ya da ağrı hissedersen dur. Isınmanın amacı hız rekoru değil, elin o günkü durumunu yoklamak ve zayıf yeri bulmak.",
-    "Günlük Rutin sayfası her gün bu derslerden dört tanesiyle 10 dakikalık bir ısınma kurar: sol el açılışı, seçtiğin tekniklere uyan iki ısınma ve müzikal kapanış; bloklar zamanlayıcıyla sırayla açılır.",
+    "Bugün ekranı her gün bu derslerden dört tanesiyle 10 dakikalık bir ısınma kurar: sol el açılışı, seçtiğin tekniklere uyan iki ısınma ve müzikal kapanış; bloklar zamanlayıcıyla sırayla açılır.",
     "## Kurs planı",
     "Bölüm 1 – Sol el: permütasyon setleri, örümcek, diyagonal kromatik, esneme.",
     "Bölüm 2 – Sağ el: alternate pena, tel atlama, economy ve sweep, hybrid ve palm mute.",
@@ -456,6 +456,3 @@ export const kromatikCourse: Course = {
   ],
   sections: etiketle([s1, s2, s3, s4], ETIKET),
 };
-
-// Açık tel sabitleri dışa (rutin ve testler için)
-export const KROMATIK_ACIK_TELLER = OPEN;

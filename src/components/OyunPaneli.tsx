@@ -96,7 +96,7 @@ export default function OyunPaneli({ oyun, kurslar }: { oyun: OyunVeri; kurslar:
           ))}
         </div>
         <p className="mt-3 text-xs text-muted">
-          Günlük hedef: {k.isinmaDk} dk ısınma (Günlük Rutin&apos;in önerdiği dört ısınma ya da Isınma Kütüphanesi dersleri), sonra seçtiğin tekniklerde toplam {k.teknikDk} dk (Teknik Egzersizler&apos;deki o kursların derslerinde) ve kalan sürede {k.sarkiHedef} şarkı (≥ {k.sarkiDk} dk: kendi şarkıların, Şarkı Kütüphanesi ya da Çalışma Defteri&apos;ne yazdığın Songsterr süresi). Hepsi metronomla. Teknikleri Günlük Rutin sayfasından seçersin.
+          Günlük hedef: {k.isinmaDk} dk ısınma (Bugün ekranının önerdiği dört ısınma ya da Isınma Kütüphanesi dersleri), sonra seçtiğin tekniklerde toplam {k.teknikDk} dk (o tekniklerin kurslarında) ve kalan sürede {k.sarkiHedef} şarkı ya da doğaçlama (≥ {k.sarkiDk} dk: kendi şarkıların, günün eşliği ya da Çalışma Defteri&apos;ne yazdığın Songsterr süresi). Hepsi metronomla. Teknikleri Bugün ekranından seçersin.
         </p>
       </section>
 

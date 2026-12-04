@@ -8,8 +8,9 @@ import { RUTIN_KURSU, eskiGununTeknikleri, teknik, type TeknikId } from "../cont
 export type Basarim = { ikon?: string; ad: string; kategori: string; aciklama: string; nadirlik: string; xp: number; olcu: string; esik: number };
 /**
  * Günlük görev kuralları (içerik paketi icerik/oyun.json › gorevler). Günlük hedef (Arda, 29–30.11.2026): ısınma `isinmaDk`
- * (10 dk, Kromatik Isınma / Günlük Rutin) + seçilen tekniklerde toplam `teknikDk` (20 dk, o kursların derslerinde) + kalan
- * sürede `sarkiHedef` şarkı (≥ `sarkiDk` dk). Eski alanlar (serbestDk, teoriAdim) görev değildir; egzersizDk günlük
+ * (10 dk, Kromatik Isınma / Bugün) + seçilen tekniklerde toplam `teknikDk` (15 dk; 04.12.2026'ya kadar 20, o kursların
+ * derslerinde) + kalan sürede `sarkiHedef` şarkı ya da doğaçlama (≥ `sarkiDk` dk; 04.12.2026'ya kadar 5). Eski alanlar
+ * (serbestDk, teoriAdim) görev değildir; egzersizDk günlük
  * toplam hedeftir (Çalışma Defteri planı). ESKI_KURAL_BITIS'e kadarki günler eski kuralla ("üç teknikten ikisi, her biri
  * 5 dk", 24.11.2026) hesaplanır: geçmiş görevler ve seri değişmez.
  */
@@ -31,15 +32,22 @@ export type OyunVeri = { basarimlar: Basarim[]; gorevler: GorevKurali };
 /** Eski kuralın (üç teknikten ikisi, her biri 5 dk) geçerli olduğu son gün */
 export const ESKI_KURAL_BITIS = "2026-11-28";
 const ESKI_TEKNIK = { teknikDk: 5, teknikHedef: 2 };
+/** 20 dk teknik + 5 dk şarkı kuralının geçerli olduğu son gün; sonrası içerik paketinin değerleri (Bugün ekranı, 04.12.2026:
+ *  15 dk teknik, ≥ 10 dk şarkı ve doğaçlama). Geçmiş günlerin görevleri ve seri değişmez. */
+export const ARA_KURAL_BITIS = "2026-12-04";
+const ARA_KURAL = { teknikDk: 20, sarkiDk: 5 };
 
 /** Kural alanları verilmezse (eski içerik paketi) kullanılan değerler; `tarih` eski kural günündeyse teknik kuralı eskidir */
-export const kurallar = (k: GorevKurali, tarih?: string) => ({
-  isinmaDk: k.isinmaDk ?? 10,
-  calismaDk: k.calismaDk ?? 20,
-  sarkiDk: k.sarkiDk ?? 5,
-  sarkiHedef: k.sarkiHedef ?? 1,
-  ...(tarih && tarih <= ESKI_KURAL_BITIS ? ESKI_TEKNIK : { teknikDk: k.teknikDk ?? 20, teknikHedef: k.teknikHedef ?? 1 }),
-});
+export const kurallar = (k: GorevKurali, tarih?: string) => {
+  const ara = !!tarih && tarih <= ARA_KURAL_BITIS;
+  return {
+    isinmaDk: k.isinmaDk ?? 10,
+    calismaDk: k.calismaDk ?? 20,
+    sarkiDk: ara ? ARA_KURAL.sarkiDk : (k.sarkiDk ?? 10),
+    sarkiHedef: k.sarkiHedef ?? 1,
+    ...(tarih && tarih <= ESKI_KURAL_BITIS ? ESKI_TEKNIK : { teknikDk: ara ? ARA_KURAL.teknikDk : (k.teknikDk ?? 15), teknikHedef: k.teknikHedef ?? 1 }),
+  };
+};
 
 /** Serbest çalışma kayıtlarının (doğaçlama, oynatıcı) anahtar öneki */
 export const SERBEST = "serbest:";

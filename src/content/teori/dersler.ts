@@ -671,5 +671,3 @@ export const DERSLER: Ders[] = [
     kesif: { set: "major", root: 0 },
   },
 ];
-
-export const dersBul = (slug: string) => DERSLER.find((d) => d.slug === slug);

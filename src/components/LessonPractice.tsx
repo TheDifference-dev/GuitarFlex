@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CheckCircle2, Pause, Play } from "lucide-react";
+import { Check, CheckCircle2, Pause, Play } from "lucide-react";
 import TabPlayer, { type DevamKomutu, type OynaticiDurumu, type TabSource } from "./TabPlayer";
 import Metronome from "./Metronome";
 import { formatClock } from "./CourseView";
-import { addPracticeTime, useProgress } from "@/lib/progress";
+import { addPracticeTime, temizCalisKaydet, TEMIZ_HEDEF, useProgress } from "@/lib/progress";
 import { defterIsle, defterOku, dersKaydi, kayitGitari, sureEkle, type Ek, type Kayit } from "@/lib/defter";
 import DefterSeridi from "./defter/DefterSeridi";
 import type { LessonKind, LessonPart, Stave } from "@/content/types";
@@ -98,9 +98,14 @@ export default function LessonPractice({ progressKey, bpm, minutes, tex, tabUrl,
     },
     [],
   );
+  /** Bu açılışta tab çalındı mı: "Temiz çaldım" onayı ancak çaldıktan sonra açılır */
+  const [calindi, setCalindi] = useState(false);
   const calmaDegisti = useCallback((p: boolean) => {
     calarRef.current = p;
-    if (p) caldiRef.current = true;
+    if (p) {
+      caldiRef.current = true;
+      setCalindi(true);
+    }
     setRunning(p);
   }, []);
   /** Kaldığın yerden devam: kısım döngüsü (varsa), ölçü ve hız oynatıcıya taşınır */
@@ -117,12 +122,16 @@ export default function LessonPractice({ progressKey, bpm, minutes, tex, tabUrl,
     },
     [parts],
   );
-  // Defterdeki "Devam et" bağlantısı (#devam): sayfa açılınca kaldığın yere git
+  // Defterdeki "Devam et" bağlantısı (#devam): sayfa açılınca kaldığın yere git. Bağlantısız açılışta da dersin son hızı
+  // ve döngüsü geri gelir (her ders kendi hızını ve döngüsünü hatırlar; ölçü baştan başlar).
   useEffect(() => {
-    if (window.location.hash !== "#devam" || !bilgi) return;
+    if (!bilgi) return;
+    const devamla = window.location.hash === "#devam";
     const id = requestAnimationFrame(() => {
       const k = defterOku().kayitlar[bilgi.id];
-      if (k?.konum) devamEt(k);
+      if (!k) return;
+      if (devamla && k.konum) devamEt(k);
+      else if ((k.hiz && k.hiz !== 100) || k.aralik) setDevam((x) => ({ n: (x?.n ?? 0) + 1, hiz: k.hiz, aralik: k.aralik }));
     });
     return () => cancelAnimationFrame(id);
   }, [bilgi, devamEt]);
@@ -146,6 +155,8 @@ export default function LessonPractice({ progressKey, bpm, minutes, tex, tabUrl,
     return null;
   }, [tex, tabUrl, isTexFile, texFromFile]);
 
+  /** Tablı derste (düz oynatıcı) süre dersi tamamlamaz: hedef tempoda üç temiz çalış tamamlar */
+  const temizleTamamlaRef = useRef(false);
   // Biriken süreyi kaydeder. Ref üzerinden çağrılır ki efektler her render'da yeniden kurulmasın.
   const flushRef = useRef(() => {});
   useEffect(() => {
@@ -153,7 +164,7 @@ export default function LessonPractice({ progressKey, bpm, minutes, tex, tabUrl,
     bilgiRef.current = bilgi;
     flushRef.current = () => {
       if (pendingRef.current > 0) {
-        addPracticeTime(progressKey, pendingRef.current, bpmRef.current, target);
+        addPracticeTime(progressKey, pendingRef.current, bpmRef.current, target, !temizleTamamlaRef.current);
         pendingRef.current = 0;
         setPending(0);
       }
@@ -189,10 +200,15 @@ export default function LessonPractice({ progressKey, bpm, minutes, tex, tabUrl,
   /** Özel çalışma ekranı (Quick Study, transkripsiyon, kompozisyon) yoksa düz tab oynatıcı: kısım ve "devam et" onda */
   const ozelEkran = (kind === "quickstudy" && !!tex && !!chords?.length && !!readBars && !!improvBars) || (kind === "transkripsiyon" && !!tex) || (kind === "kompozisyon" && !!tex && !!chords?.length);
   const duzOynatici = !!source && !ozelEkran;
+  useEffect(() => {
+    temizleTamamlaRef.current = duzOynatici;
+  }, [duzOynatici]);
+  /** Hedef tempo: sınavda en düşük kademe, diğer derslerde dersin temposu */
+  const hedefBpm = kademeler?.length ? Math.min(...kademeler.map((k) => k.bpm)) : bpm;
 
   const practiced = (saved?.totalSeconds ?? 0) + pending;
   const shown = Math.min(practiced, target);
-  const completed = saved?.completed || practiced >= target;
+  const completed = !!saved?.completed || (!duzOynatici && practiced >= target);
 
   return (
     <div className="space-y-4">
@@ -222,7 +238,7 @@ export default function LessonPractice({ progressKey, bpm, minutes, tex, tabUrl,
             </div>
           </div>
           {completed && (
-            <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-ok" title="Ders tamamlandı">
+            <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-ok" title={duzOynatici ? "Ders tamamlandı: hedef tempoda temiz çaldın" : "Ders tamamlandı"}>
               <CheckCircle2 size={16} aria-hidden /> Tamam
             </span>
           )}
@@ -287,6 +303,89 @@ export default function LessonPractice({ progressKey, bpm, minutes, tex, tabUrl,
           <Metronome />
         </div>
       )}
+
+      {duzOynatici && <TemizCalis progressKey={progressKey} bpm={currentBpm} hedefBpm={hedefBpm} calindi={calindi} />}
     </div>
+  );
+}
+
+/** Temiz çalışın dört ölçütü (öğretmen değerlendirmesinin kendi kendine yapılan hali) */
+const OLCUTLER = [
+  { id: "temiz", ad: "Temizlik", alt: "vızıltı, boğuk ya da kaçan nota yok" },
+  { id: "zaman", ad: "Zamanlama", alt: "metronomla tam yerinde, hızlanma yok" },
+  { id: "ton", ad: "Ton", alt: "notalar eşit, çalınmayan teller susturulmuş" },
+  {
+    id: "dinamik",
+    ad: "Dinamik",
+    alt: "vurgular ve ses yüksekliği yazıldığı gibi",
+  },
+] as const;
+
+/**
+ * Temiz çalış: dört ölçütü karşılayan bir baştan sona çalıştan sonra öğrenci onaylar. Kayıt oynatıcının gerçek temposuyla
+ * yapılır; hedef tempoda TEMIZ_HEDEF temiz çalış dersi tamamlar (süre dolması değil). Hedefin altındaki temiz çalışlar en
+ * iyi temiz tempoyu yükseltir: tempo adım adım artırılır (ör. 5 BPM).
+ */
+function TemizCalis({ progressKey, bpm, hedefBpm, calindi }: { progressKey: string; bpm: number; hedefBpm: number; calindi: boolean }) {
+  const p = useProgress();
+  const e = p.exercises[progressKey];
+  const [isaret, setIsaret] = useState<Record<string, boolean>>({});
+  const [mesaj, setMesaj] = useState<string | null>(null);
+  const hepsi = OLCUTLER.every((o) => isaret[o.id]);
+  const temiz = Math.min(TEMIZ_HEDEF, e?.temiz ?? 0);
+  const kaydet = () => {
+    const s = temizCalisKaydet(progressKey, bpm, hedefBpm);
+    setIsaret({});
+    setMesaj(
+      s.hedefte
+        ? s.tamam && s.temiz === TEMIZ_HEDEF
+          ? `Ders tamamlandı: hedef tempoda ${TEMIZ_HEDEF} temiz çalış.`
+          : `Kaydedildi: hedef tempoda ${Math.min(s.temiz, TEMIZ_HEDEF)}/${TEMIZ_HEDEF} temiz çalış.`
+        : `Kaydedildi: ${bpm} BPM'de temiz. Hedef ${hedefBpm} BPM; tempoyu 5 BPM artırıp tekrar dene.`,
+    );
+  };
+  return (
+    <section className="card space-y-3 p-4 sm:p-5" aria-labelledby={`temiz-${progressKey}`} data-temiz-calis>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id={`temiz-${progressKey}`} className="font-semibold">
+          Temiz çalış
+        </h2>
+        <p className="text-sm tabular-nums text-muted">
+          Hedef {hedefBpm} BPM · en iyi temiz tempo {e?.temizBpm ? `${e.temizBpm} BPM` : "yok"} ·{" "}
+          <span className={temiz >= TEMIZ_HEDEF ? "font-semibold text-ok" : "font-semibold text-text"}>
+            {temiz}/{TEMIZ_HEDEF}
+          </span>
+        </p>
+      </div>
+      <p className="text-sm text-muted">
+        Ders, hedef tempoda {TEMIZ_HEDEF} kez temiz çalınca tamamlanır; süre yalnız çalışma kaydıdır. Yavaş başla, her temiz çalıştan sonra tempoyu biraz artır. Baştan sona çaldıktan sonra dört ölçütü
+        dürüstçe işaretle.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Temiz çalış ölçütleri">
+        {OLCUTLER.map((o) => (
+          <label key={o.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-ink/10 bg-ink/[0.03] px-3 py-2 transition hover:bg-ink/[0.06]">
+            <input type="checkbox" className="size-5 shrink-0" checked={!!isaret[o.id]} onChange={(ev) => setIsaret((x) => ({ ...x, [o.id]: ev.target.checked }))} />
+            <span className="min-w-0 text-sm">
+              <span className="font-semibold">{o.ad}</span> <span className="text-muted">· {o.alt}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={kaydet} disabled={!hepsi || !calindi} className="btn-primary h-11 px-5 text-sm" data-temiz-kaydet>
+          <Check size={16} aria-hidden /> Temiz çaldım · {bpm} BPM
+        </button>
+        <p className="text-xs text-muted" role="status">
+          {mesaj ??
+            (!calindi
+              ? "Önce tabı çal; onay, çaldığın tempoyla kaydedilir."
+              : !hepsi
+                ? "Dört ölçütün hepsi işaretli olmalı."
+                : bpm < hedefBpm
+                  ? `Bu tempo hedefin altında (${hedefBpm} BPM): en iyi temiz tempon güncellenir.`
+                  : "Hazır: hedef tempodasın.")}
+        </p>
+      </div>
+    </section>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { Check, ExternalLink, Flame, Trophy } from "lucide-react";
 import { dersAdresi, type KursAnahat, type KursKarti } from "@/lib/katalog";
 import { anahatDersleri, dersBitti, kartIlerleme, siradakiDers, sonCalisilan } from "@/lib/katalog-ilerleme";
@@ -121,9 +121,9 @@ export default function AnaSayfa({
           <h1 className="baslik-kahraman text-balance">GuitarFlex</h1>
           <p className="alt-baslik mt-2 max-w-[520px] text-pretty">Gitarı adım adım öğren.</p>
           <Eylemler className="mt-7" sol>
-            <HapBag href={sifirdan ? "/calis/sifirdan-baslangic-rehberi" : "/rutin"}>{sifirdan ? "Başlayın" : "Günlük Rutin"}</HapBag>
-            <HapBag href="/elektro" ikincil className="!border-[#fff6dc] !text-[#fff6dc] hover:!text-[var(--primary-ink)]">
-              Teknik Egzersizler
+            <HapBag href={sifirdan ? "/calis/sifirdan-baslangic-rehberi" : "/rutin"}>{sifirdan ? "Başlayın" : "Bugün çal"}</HapBag>
+            <HapBag href="/kurslar" ikincil className="!border-[#fff6dc] !text-[#fff6dc] hover:!text-[var(--primary-ink)]">
+              Tüm Kurslar
             </HapBag>
           </Eylemler>
         </div>
@@ -157,7 +157,7 @@ export default function AnaSayfa({
       <AnaBant
         ton="beyaz"
         baslik="İstediğin teknikten başla."
-        alt="Günlük rutin, akorlar, elektro teknikler ve teori yolları."
+        alt="Bugünün planı, akorlar, elektro teknikler ve teori yolları."
         eylemler={
           <>
             <MetinBag href="/kurslar" buyuk>
@@ -190,7 +190,7 @@ export default function AnaSayfa({
           </>
         }
       >
-        <ol className="mx-auto mt-12 grid w-full max-w-[1024px] grid-cols-5 items-end gap-3">
+        <ol className="mx-auto mt-12 grid w-full max-w-[1024px] grid-cols-2 items-end gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {seviyeler.map((s, i) => {
             const simge = seviyeSimgesi(s.level);
             return (
@@ -198,8 +198,9 @@ export default function AnaSayfa({
                 <Link
                   href={`/seviye/${s.level}`}
                   data-renk={simge.renk}
-                  className="yukselen flex flex-col justify-between rounded-[var(--radius-card)] p-5 text-left text-white"
-                  style={{ minHeight: `${10 + i * 2.5}rem`, background: "linear-gradient(180deg, var(--r1) 0%, var(--r2) 60%)" }}
+                  className="yukselen flex min-h-40 flex-col justify-between rounded-[var(--radius-card)] p-5 text-left text-white lg:min-h-[var(--basamak)]"
+                  // Merdiven yüksekliği yalnız geniş ekranda (dar ekranda kartlar eşit, iki ya da üç sütun)
+                  style={{ "--basamak": `${10 + i * 2.5}rem`, background: "linear-gradient(180deg, var(--r1) 0%, var(--r2) 60%)" } as CSSProperties}
                 >
                   <span className="flex items-center gap-2">
                     <UygulamaSimgesi simge={simge} boyut={32} />
@@ -238,7 +239,7 @@ export default function AnaSayfa({
         }
       >
         {rehber.length > 0 && (
-          <ol className="mx-auto mt-12 grid max-w-[1024px] grid-cols-4 gap-3 text-left" aria-label="Şarkı Rehberi'nin ilk adımları">
+          <ol className="mx-auto mt-12 grid max-w-[1024px] grid-cols-1 gap-3 text-left sm:grid-cols-2 lg:grid-cols-4" aria-label="Şarkı Rehberi'nin ilk adımları">
             {rehber.map((s) => (
               <li key={`${s.adim}-${s.title}`}>
                 <SongsterrBag q={s.url} onAc={() => defterIsle((v) => kayitAc(v, songsterrKaydi(s.title, s.artist, s.url)))} data-renk={s.renk} className="renkli-kart yukselen card flex h-full flex-col p-5">
@@ -277,7 +278,7 @@ export default function AnaSayfa({
         }
       >
         {yollar.length > 0 && (
-          <ul className="mx-auto mt-12 grid max-w-[1024px] grid-cols-5 gap-3 text-left">
+          <ul className="mx-auto mt-12 grid max-w-[1024px] grid-cols-2 gap-3 text-left sm:grid-cols-3 lg:grid-cols-5">
             {yollar.map((y) => (
               <li key={y.href}>
                 <Link href={y.href} data-renk={yolSimgesi(y.slug).renk} className="renkli-kart yukselen card flex h-full flex-col gap-4 p-5">
@@ -295,14 +296,14 @@ export default function AnaSayfa({
 
       {/* Döşemeler: açık gri kareler beyaz zeminde (apple.com'un iki sütunlu ızgarası) */}
       <section className="acik-kapsam ana-doseme bg-[var(--bg)]" aria-label="Bölümler">
-        <ul className="mx-auto grid max-w-[1440px] grid-cols-2 gap-3 p-3">
+        <ul className="mx-auto grid max-w-[1440px] grid-cols-1 gap-3 p-3 md:grid-cols-2">
           <Doseme
             simge={yerSimgesi("elektro")}
             baslik="Elektro Gitar"
             alt="Akorlar, günlük ısınma ve orta–ileri teknik kursları."
             not={`${sayilar.elektroKurs} kurs · ${sayilar.elektroDers} ders`}
             baglar={[
-              { href: "/elektro", label: "Başlayın" },
+              { href: "/kurslar", label: "Başlayın" },
               { href: "/seviye", label: "Seviye Yolu" },
             ]}
           />
@@ -320,9 +321,9 @@ export default function AnaSayfa({
           ) : (
             <Doseme
               simge={yerSimgesi("rutin")}
-              baslik="Günlük Rutin"
-              alt="10 dakika ısınma, 20 dakika seçtiğin teknikler ve kendi şarkıların. Isınmalar her gün değişir, hepsi metronomla."
-              not="Isınma · Teknik · Şarkı"
+              baslik="Bugün"
+              alt="Isınma, seviyene uygun teknik, kulak ve sap, şarkı ve doğaçlama: günün planı tek sayfada, hepsi metronomla."
+              not="Isınma · Teknik · Kulak ve sap · Şarkı"
               baglar={[
                 { href: "/rutin", label: "Başlayın" },
                 { href: "/calis/kromatik-isinma", label: "Isınma Kütüphanesi" },
@@ -336,15 +337,14 @@ export default function AnaSayfa({
             not={`${sayilar.eslik} eşlik kaydı`}
             baglar={[
               { href: "/sarkilar/dogaclama", label: "Çalın" },
-              { href: "/oynatici", label: "Tabla Keşfedin" },
             ]}
           />
           <Doseme
             simge={yerSimgesi("metronom")}
             baslik="Araçlar"
-            alt="Metronom, nota testi, tab oynatıcı ve kendi dosyaların."
+            alt="Metronom, tab oynatıcı ve kendi Guitar Pro dosyaların."
             baglar={[
-              { href: "/araclar", label: "Araçlar" },
+              { href: "/araclar", label: "Metronom" },
               { href: "/kutuphane", label: "Tab Oynatıcı" },
             ]}
           />
@@ -416,9 +416,8 @@ function GorevSeridi({ oyun }: { oyun?: OyunVeri }) {
   return (
     <div className="serit acik-kapsam bant-bas" role="region" aria-label="Günlük görevler">
       <div className={ic}>
-        <span className="font-semibold">Bugün</span>
-        <Link href="/rutin" className="rounded-full border border-ink/15 px-2.5 py-0.5 text-[13px] font-semibold transition hover:border-ink/30" data-gunun-rutini>
-          Günlük Rutin
+        <Link href="/rutin" className="rounded-full border border-ink/15 px-3 py-1 text-[13px] font-semibold transition hover:border-ink/30" data-gunun-rutini>
+          Bugün
         </Link>
         {gv.map((g) => (
           <Link key={g.ad} href={g.href} className="flex items-center gap-2 rounded-full transition hover:underline hover:underline-offset-2">

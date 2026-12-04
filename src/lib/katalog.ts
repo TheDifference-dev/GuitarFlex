@@ -22,7 +22,7 @@ export const GRUP_ADI: Record<KursGrubu, string> = {
 
 export const AILE_ADI: Record<KursAilesi, string> = { elektro: "Elektro Gitar", akustik: "Akustik Gitar", teori: "Müzik Teorisi" };
 /** Ailenin ana sayfası (kırıntıdaki ikinci halka) */
-export const AILE_ADRESI: Record<KursAilesi, string> = { elektro: "/elektro", akustik: "/akustik", teori: "/teori" };
+export const AILE_ADRESI: Record<KursAilesi, string> = { elektro: "/kurslar", akustik: "/akustik", teori: "/teori" };
 
 const EK_KURSLAR = new Set(["gf-ekler", "gf-stiller"]);
 /** Orta–ileri (L3–L5) ek kurslar: katalogda kendi grubunda, "Ek kurs" etiketiyle (Stiller: bölümleri L2–L5, ağırlığı L3–L5) */

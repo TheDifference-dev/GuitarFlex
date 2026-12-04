@@ -7,7 +7,7 @@
 //   --guncelle             → masaüstü kısayolunun kullandığı mod: önce GitHub'dan güncelleme
 //                            çeker, gerekirse derler (bkz. guncelle.cjs), sonra açar
 
-const { app, BrowserWindow, Menu, shell, dialog, nativeTheme, nativeImage, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, shell, dialog, nativeTheme, nativeImage, ipcMain, session } = require("electron");
 const { spawn, execFile } = require("node:child_process");
 const http = require("node:http");
 const net = require("node:net");
@@ -16,6 +16,7 @@ const fs = require("node:fs");
 const metronomMini = require("./metronom-mini.cjs");
 const sarkiKutuphanesi = require("./sarki-kutuphanesi.cjs");
 const { simgeleriYenile } = require("./simge-yenile.cjs");
+const yedek = require("./yedek.cjs");
 
 const ROOT = path.join(__dirname, "..");
 const AUTO_UPDATE = process.argv.includes("--guncelle");
@@ -26,28 +27,98 @@ let server = null;
 let win = null;
 let baseUrl = null;
 
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.unref();
-    srv.on("error", reject);
-    srv.listen(0, "127.0.0.1", () => {
-      const { port } = srv.address();
-      srv.close(() => resolve(port));
-    });
-  });
+/** u, uygulamanın kendi kökeninde mi (http://127.0.0.1:port). startsWith yerine köken karşılaştırması:
+ *  "http://127.0.0.1:47823@baska.site/" ya da "http://127.0.0.1:478230/" gibi adresler eşleşmesin. */
+function uygulamaAdresiMi(u) {
+  if (!baseUrl || !u) return false;
+  try {
+    return new URL(u).origin === new URL(baseUrl).origin;
+  } catch {
+    return false;
+  }
+}
+
+/** Uygulama dışı bağlantıyı varsayılan tarayıcıda açar; yalnız http(s) ve mailto (file:, özel protokoller açılmaz) */
+function disaridaAc(url) {
+  try {
+    const p = new URL(url).protocol;
+    if (p === "http:" || p === "https:" || p === "mailto:") shell.openExternal(url).catch(() => {});
+  } catch {
+    // Geçersiz adres: yok say
+  }
 }
 
 // Pencere her açılışta aynı adreste (http://127.0.0.1:47823) açılır: tarayıcı depolaması (ilerleme, ayarlar, "Benim
-// dosyalarım" IndexedDB'si) adrese bağlıdır, rastgele port her açılışta boş bir depo demekti. Port doluysa rastgele port.
+// dosyalarım" IndexedDB'si) adrese bağlıdır; başka port boş bir depo demektir. Bu yüzden port doluysa rastgele porta
+// GEÇİLMEZ: portu tutan önceki bir GuitarFlex sunucusuysa (ör. çöken bir açılıştan kalan) o kullanılır, değilse kısa
+// aralıklarla yeniden denenir (kapanmakta olan eski sunucu için), yine olmazsa anlaşılır bir hata gösterilip çıkılır.
 const SABIT_PORT = 47823;
-function appPort() {
+
+/** Port boşsa null, doluysa hata kodu ("EADDRINUSE", "EACCES"…) */
+function portDurumu(port) {
   return new Promise((resolve) => {
     const srv = net.createServer();
     srv.unref();
-    srv.once("error", () => freePort().then(resolve, () => resolve(0)));
-    srv.listen(SABIT_PORT, "127.0.0.1", () => srv.close(() => resolve(SABIT_PORT)));
+    srv.once("error", (e) => resolve(e.code || "HATA"));
+    srv.listen(port, "127.0.0.1", () => srv.close(() => resolve(null)));
   });
+}
+
+/** O portta GuitarFlex sunucusu mu çalışıyor: GET / yanıtında uygulama adı geçiyor mu */
+function guitarFlexSunucusuMu(port, zamanAsimi = 10000) {
+  return new Promise((resolve) => {
+    let bitti = false;
+    const sonuc = (v) => {
+      if (!bitti) {
+        bitti = true;
+        resolve(v);
+      }
+    };
+    const req = http.get({ host: "127.0.0.1", port, path: "/", timeout: zamanAsimi }, (res) => {
+      let govde = "";
+      res.setEncoding("utf8");
+      res.on("data", (d) => {
+        govde += d;
+        if (govde.includes(APP_NAME)) {
+          sonuc(true);
+          res.destroy();
+        } else if (govde.length > 2_000_000) res.destroy();
+      });
+      res.on("end", () => sonuc(govde.includes(APP_NAME)));
+      res.on("close", () => sonuc(govde.includes(APP_NAME)));
+      res.on("error", () => sonuc(false));
+    });
+    req.on("timeout", () => req.destroy());
+    req.on("error", () => sonuc(false));
+  });
+}
+
+/** { port, mevcut } — mevcut: true ise sunucu zaten çalışıyor, başlatılmaz. Port alınamazsa { port: null, kod }. */
+async function appPort() {
+  let kod = null;
+  for (let deneme = 0; deneme < 5; deneme++) {
+    kod = await portDurumu(SABIT_PORT);
+    if (!kod) return { port: SABIT_PORT, mevcut: false };
+    // İlk yoklamada uzun süre tanı (geliştirme modundaki eski sunucu sayfayı derliyor olabilir), sonrakilerde kısa
+    if (await guitarFlexSunucusuMu(SABIT_PORT, deneme === 0 ? 10000 : 3000)) return { port: SABIT_PORT, mevcut: true };
+    setStatus(`${SABIT_PORT} portu meşgul, bekleniyor… (${deneme + 1}/5)`);
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  return { port: null, kod };
+}
+
+function portHatasi(kod) {
+  dialog.showErrorBox(
+    "GuitarFlex açılamadı",
+    `${SABIT_PORT} portu başka bir program tarafından kullanılıyor.\n\n` +
+      `İlerlemen, ayarların ve Çalışma Defterin bu porta bağlı olduğu için GuitarFlex başka bir portta açılmadı ` +
+      `(açılsaydı ilerlemen boş görünürdü; verilerin silinmedi).\n\n` +
+      `Ne yapabilirsin:\n` +
+      `• Açık kalmış başka bir GuitarFlex ya da komut penceresi varsa kapatıp tekrar dene.\n` +
+      `• Olmazsa bilgisayarı yeniden başlatıp tekrar dene.` +
+      (kod === "EACCES" ? `\n• Windows bu portu ayırmış olabilir (Hyper-V/WSL); yeniden başlatmak genellikle çözer.` : "") +
+      `\n\n(Hata kodu: ${kod || "bilinmiyor"})`,
+  );
 }
 
 function waitForServer(url, timeoutMs = 180000) {
@@ -183,7 +254,7 @@ function temaUygula(t, kaynak) {
   nativeTheme.themeSource = tema === "sistem" ? "system" : tema === "koyu" ? "dark" : "light";
   const zemin = temaKoyuMu() ? "#081430" : "#f7f1e1";
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed() && w !== sarkiPenceresi()) w.setBackgroundColor(zemin);
-  if (kaynak === "menu" && win && !win.isDestroyed() && baseUrl && win.webContents.getURL().startsWith(baseUrl)) {
+  if (kaynak === "menu" && win && !win.isDestroyed() && uygulamaAdresiMi(win.webContents.getURL())) {
     win.webContents
       .executeJavaScript(`try{localStorage.setItem("gf-tema",${JSON.stringify(t)})}catch(e){};document.documentElement.setAttribute("data-mod",${JSON.stringify(t)});window.dispatchEvent(new Event("gf-tema-degisti"));`)
       .catch(() => {});
@@ -216,6 +287,16 @@ function buildMenu() {
             shell.openPath(fs.existsSync(dir) ? dir : path.join(ROOT, "ozel-kaynak"));
           },
         },
+        {
+          label: "Yedek klasörünü aç",
+          click: () => {
+            try {
+              fs.mkdirSync(yedek.klasor(), { recursive: true });
+            } catch {}
+            shell.openPath(yedek.klasor());
+          },
+        },
+        { label: "Şimdi yedek al", click: () => yedekAl() },
         { label: "Güncellemeleri denetle ve yeniden başlat", click: relaunchWithUpdate },
         { type: "separator" },
         isMac ? { role: "close", label: "Kapat" } : { role: "quit", label: "Çıkış" },
@@ -225,13 +306,12 @@ function buildMenu() {
       label: "Git",
       submenu: [
         { label: "Ana sayfa", accelerator: "CmdOrCtrl+1", click: () => go("/") },
-        // Üst gezinmedeki menülerle aynı sıra: Gitar Çalış, Teori, Şarkı Kütüphanesi, Çalışma Defteri, Araçlar, Profil.
-        // "Şarkılarla Öğren" artık Şarkı Kütüphanesi › Rehber Şarkılar (eski kısayol Ctrl+3 Şarkı Kütüphanesi'ne gider).
+        // Üst gezinmedeki beş menüyle aynı sıra (04.12.2026): Bugün, Kurslar, Teori, Şarkılar, İlerleme.
+        // Ctrl+9 eskiden "Nasıl Çalışmalıyım?" (artık Seviye Yolu'na yönlenir), Ctrl+6 eskiden "Tabla Keşfet" (artık Tab Oynatıcı).
         { label: "Tüm Kurslar", click: () => go("/kurslar") },
-        // W5: Akustik Egzersizler arşivde (Ctrl+8 Günlük Rutin'e gider)
-        { label: "Günlük Rutin", accelerator: "CmdOrCtrl+8", click: () => go("/rutin") },
+        { label: "Bugün", accelerator: "CmdOrCtrl+8", click: () => go("/rutin") },
         { label: "Doğaçlama Çal", accelerator: "CmdOrCtrl+7", click: () => go("/sarkilar/dogaclama") },
-        { label: "Gitarda Nasıl Çalışmalıyım?", accelerator: "CmdOrCtrl+9", click: () => go("/nasil-calismaliyim") },
+        { label: "Seviye Yolu", accelerator: "CmdOrCtrl+9", click: () => go("/seviye") },
         { type: "separator" },
         { label: "Müzik Teorisi", accelerator: "CmdOrCtrl+4", click: () => go("/teori") },
         { type: "separator" },
@@ -241,8 +321,8 @@ function buildMenu() {
         { label: "Songsterr'i aç", accelerator: "CmdOrCtrl+K", click: () => sarkiAc && sarkiAc("") },
         { type: "separator" },
         { label: "Çalışma Defteri", accelerator: "CmdOrCtrl+D", click: () => go("/defter") },
-        { label: "Araçlar", accelerator: "CmdOrCtrl+5", click: () => go("/araclar") },
-        { label: "Tabla Keşfet", accelerator: "CmdOrCtrl+6", click: () => go("/oynatici") },
+        { label: "Metronom", accelerator: "CmdOrCtrl+5", click: () => go("/araclar") },
+        { label: "Tab Oynatıcı", accelerator: "CmdOrCtrl+6", click: () => go("/kutuphane") },
         { label: "Profil", accelerator: "CmdOrCtrl+2", click: () => go("/profil") },
         { type: "separator" },
         { label: "Geri", accelerator: "Alt+Left", click: () => win?.webContents.navigationHistory.goBack() },
@@ -277,7 +357,7 @@ function buildMenu() {
 // açılır (aynı oturum, aynı ilerleme kaydı); uygulama dışı bağlantılar varsayılan tarayıcıda. Açılan pencere de aynı kuralı izler.
 function pencereKurallari(wc) {
   wc.setWindowOpenHandler(({ url }) => {
-    if (baseUrl && url.startsWith(baseUrl))
+    if (uygulamaAdresiMi(url))
       return {
         action: "allow",
         overrideBrowserWindowOptions: {
@@ -292,13 +372,14 @@ function pencereKurallari(wc) {
           webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, preload: PRELOAD },
         },
       };
-    shell.openExternal(url);
+    disaridaAc(url);
     return { action: "deny" };
   });
   wc.on("will-navigate", (e, url) => {
-    if (baseUrl && !url.startsWith(baseUrl)) {
+    // Sunucu adresi henüz yokken (açılış ekranı) sayfa kaynaklı gezinme olmaz; olursa engelle
+    if (!uygulamaAdresiMi(url)) {
       e.preventDefault();
-      shell.openExternal(url);
+      if (baseUrl) disaridaAc(url);
     }
   });
   wc.on("did-create-window", (yeni) => pencereKurallari(yeni.webContents));
@@ -326,6 +407,17 @@ async function createWindow(yeniden = false) {
   const buPencere = win;
   win.on("closed", () => {
     if (win === buPencere) win = null;
+  });
+  // Pencere kapatılırken (çıkış dışında, ör. × düğmesi) önce kapanış yedeği; pencere hemen gizlenir, yedek bitince kapanır
+  let kapanisYedegi = false;
+  win.on("close", (e) => {
+    if (kapanisYedegi || app.isQuitting || cikisYedegiAlindi || !uygulamaAdresiMi(buPencere.webContents.getURL())) return;
+    e.preventDefault();
+    kapanisYedegi = true;
+    buPencere.hide();
+    yedek.al(buPencere.webContents, baseUrl).finally(() => {
+      if (!buPencere.isDestroyed()) buPencere.close();
+    });
   });
   if (yeniden && baseUrl) {
     await win.loadURL(baseUrl + "/araclar");
@@ -362,17 +454,71 @@ async function createWindow(yeniden = false) {
   }
   simgeyiTazele();
 
-  const port = await appPort();
+  const { port, mevcut, kod } = await appPort();
+  if (!port) {
+    portHatasi(kod);
+    app.quit();
+    return;
+  }
   baseUrl = `http://127.0.0.1:${port}`;
-  startServer(port);
+  if (mevcut) console.log(`[sunucu] ${port} portunda çalışan GuitarFlex sunucusu kullanılıyor`);
+  else startServer(port);
   try {
     await waitForServer(baseUrl + "/");
     await win.loadURL(baseUrl + "/");
     // Açılış ekranı geçmişte kalmasın: "Geri" tuşu onu tekrar açmasın
     win.webContents.navigationHistory.clear();
+    // Günlük yedek: sayfa açıldıktan kısa süre sonra, sonra 6 saatte bir
+    setTimeout(yedekAl, 5000);
+    if (!yedekZamanlayici) yedekZamanlayici = setInterval(yedekAl, 6 * 60 * 60 * 1000);
   } catch (e) {
     dialog.showErrorBox("Başlatılamadı", String(e.message || e));
   }
+}
+
+// ── Otomatik yedek (bkz. yedek.cjs): localStorage'ın tamamı userData/yedekler/guitarflex-YYYY-MM-DD.json
+let yedekZamanlayici = null;
+let cikisYedegiAlindi = false;
+function yedekAl() {
+  if (!win || win.isDestroyed() || !baseUrl) return Promise.resolve(null);
+  return yedek.al(win.webContents, baseUrl);
+}
+
+// ── İzinler: yalnız uygulamanın kendi kökeni; mikrofon (yalnız ses — akort aleti için), panoya yazma ve tam ekran.
+// Kamera, konum, bildirim, MIDI, ekran paylaşımı… ve başka kökenlerin (Songsterr dahil) tüm istekleri reddedilir.
+const IZINLI = new Set(["media", "clipboard-sanitized-write", "fullscreen"]);
+function kokenGuvenli(u) {
+  try {
+    return new URL(u).origin;
+  } catch {
+    return null;
+  }
+}
+function izinleriKur() {
+  const uygulamaKokeni = () => (baseUrl ? kokenGuvenli(baseUrl) : null);
+  const varsayilan = session.defaultSession;
+  varsayilan.setPermissionRequestHandler((wc, izin, cevap, ayrinti) => {
+    const kok = uygulamaKokeni();
+    const isteyen = kokenGuvenli((ayrinti && (ayrinti.securityOrigin || ayrinti.requestingUrl)) || (wc && wc.getURL()));
+    let ok = Boolean(kok) && isteyen === kok && IZINLI.has(izin);
+    if (ok && izin === "media") {
+      const turler = (ayrinti && ayrinti.mediaTypes) || [];
+      ok = turler.length > 0 && turler.every((t) => t === "audio");
+    }
+    cevap(ok);
+  });
+  varsayilan.setPermissionCheckHandler((_wc, izin, isteyenKoken, ayrinti) => {
+    const kok = uygulamaKokeni();
+    if (!kok || !IZINLI.has(izin)) return false;
+    if (kokenGuvenli(isteyenKoken) !== kok) return false;
+    if (ayrinti && ayrinti.embeddingOrigin && kokenGuvenli(ayrinti.embeddingOrigin) !== kok) return false;
+    if (izin === "media" && ayrinti && ayrinti.mediaType === "video") return false;
+    return true;
+  });
+  // Şarkı Kütüphanesi (Songsterr) kendi oturum bölümünde: hiçbir izin verilmez
+  const songsterr = session.fromPartition(sarkiKutuphanesi.BOLUM);
+  songsterr.setPermissionRequestHandler((_wc, _izin, cevap) => cevap(false));
+  songsterr.setPermissionCheckHandler(() => false);
 }
 
 /** Ana pencereyi öne getirir; kapatılmışsa (küçük metronom açıkken) yeniden açar */
@@ -394,18 +540,28 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on("second-instance", anaPencereyiAc);
   app.whenReady().then(() => {
+    izinleriKur();
     temaOku();
     metronomMini.kur({ adres: () => baseUrl, anaPencereyiAc, ikon: fs.existsSync(ICON) ? ICON : undefined, preload: PRELOAD });
     const sk = sarkiKutuphanesi.kur({ uygulamaAdresi: () => baseUrl, anaPencere: () => win, ikon: fs.existsSync(ICON) ? ICON : undefined });
     sarkiAc = sk.ac;
     sarkiPenceresi = sk.pencere;
     ipcMain.on("tema-degisti", (e, t) => {
-      if (baseUrl && e.senderFrame && e.senderFrame.url.startsWith(baseUrl)) temaUygula(String(t), "sayfa");
+      if (e.senderFrame && uygulamaAdresiMi(e.senderFrame.url)) temaUygula(String(t), "sayfa");
     });
     return createWindow();
   });
-  app.on("before-quit", () => {
+  app.on("before-quit", (e) => {
+    // Çıkıştan önce son bir yedek (en fazla birkaç saniye); bitince çıkış yeniden istenir
+    if (!cikisYedegiAlindi && win && !win.isDestroyed() && uygulamaAdresiMi(win.webContents.getURL())) {
+      e.preventDefault();
+      cikisYedegiAlindi = true;
+      yedekAl().finally(() => app.quit());
+      return;
+    }
+    cikisYedegiAlindi = true;
     app.isQuitting = true;
+    if (yedekZamanlayici) clearInterval(yedekZamanlayici);
     stopServer();
   });
   app.on("window-all-closed", () => app.quit());

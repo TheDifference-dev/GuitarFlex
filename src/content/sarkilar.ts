@@ -30,8 +30,6 @@ export type PopularSong = {
 export const MADALYALAR = ["Bronz", "Gümüş", "Altın", "Platin", "Elmas", "Usta"] as const;
 export type Madalya = (typeof MADALYALAR)[number];
 
-export const LEVEL_NAMES: Record<SongLevel, string> = { 1: "Kolay", 2: "Orta", 3: "Zor" };
-
 export function songUrl(s: PopularSong): string {
   return s.url ?? `https://www.songsterr.com/?pattern=${encodeURIComponent(`${s.artist} ${s.title}`)}`;
 }

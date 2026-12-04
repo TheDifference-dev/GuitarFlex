@@ -39,7 +39,7 @@ const tabLessons = (rows: SeviyeSatiri[]) => rows.flatMap((r) => r.lessons.filte
 /** Yol adımı geçildi mi (teori yolu kaydı: progress.steps["<yol>/<kod>"]) */
 const stepDone = (p: Progress, steps: string[]) => steps.filter((st) => p.steps[st]?.passed).length;
 const yolSteps = (yollar: SeviyeYolu[]) => yollar.flatMap((y) => y.adimlar.map((a) => a.step));
-/** Okuma, Kulak, Ritim yolu koşulu: bu seviyede adım yoksa koşul aranmaz */
+/** Ritim, Kulak, Klavye yolu koşulu: bu seviyede adım yoksa koşul aranmaz */
 const yolOk = (p: Progress, steps: string[]) => !steps.length || stepDone(p, steps) / steps.length >= BITIRME_ORANI;
 
 function Bar({ value, total, goal }: { value: number; total: number; goal?: boolean }) {
@@ -92,7 +92,7 @@ export function SeviyeKartlari({ items }: { items: SeviyeOzeti[] }) {
               {s.yolAdim.length ? (
                 <>
                   <p className="mt-2.5 flex justify-between text-xs font-medium text-muted">
-                    <span>Okuma, Kulak, Ritim adımı</span>
+                    <span>Ritim, Kulak, Klavye adımı</span>
                     <span className="tabular-nums">
                       <span className="font-semibold text-text">{yolDone}</span> / {s.yolAdim.length} · %{pct(yolDone, s.yolAdim.length)}
                     </span>
@@ -274,13 +274,13 @@ export function SeviyeSayfasi({ data }: { data: SeviyeVerisi }) {
             </Kosul>
             {ySteps.length ? (
               <Kosul ok={yolOk(p, ySteps)}>
-                Okuma, Kulak ve Ritim yolu adımlarının en az {hedef}&apos;i geçildi{" "}
+                Ritim, Kulak ve Klavye yolu adımlarının en az {hedef}&apos;i geçildi{" "}
                 <span className="tabular-nums text-muted">
                   ({yDone} / {ySteps.length})
                 </span>
               </Kosul>
             ) : (
-              <Kosul ok>Okuma, Kulak ve Ritim yollarında bu seviyeye ait adım yok</Kosul>
+              <Kosul ok>Ritim, Kulak ve Klavye yollarında bu seviyeye ait adım yok</Kosul>
             )}
             {data.etut?.length ? (
               <Kosul ok={etutDone}>Seviye etüdü {meta.etut}: %100 tempo turu</Kosul>
@@ -292,12 +292,12 @@ export function SeviyeSayfasi({ data }: { data: SeviyeVerisi }) {
         </div>
       </section>
 
-      {/* Okuma, Kulak, Ritim yolu adımları (bitirme koşulu §3) */}
+      {/* Ritim, Kulak, Klavye yolu adımları (bitirme koşulu §3; Nota Okuma isteğe bağlı) */}
       {data.yollar.length ? (
         <section className="space-y-3">
           <div>
             <h2 className="text-[28px] font-semibold leading-tight tracking-tight">Yol adımları</h2>
-            <p className="text-sm text-muted">Okuma, Kulak ve Ritim yollarında bu seviyedeki adımlar; geçilen / toplam.</p>
+            <p className="text-sm text-muted">Ritim, Kulak ve Klavye yollarında bu seviyedeki adımlar; geçilen / toplam. Nota Okuma isteğe bağlı, koşula girmez.</p>
           </div>
           <div className="grid gap-3 md:grid-cols-3">
             {data.yollar.map((y) => {

@@ -62,10 +62,9 @@ function kur({ adres, anaPencereyiAc, ikon, preload }) {
   let mini = null;
   const dosya = () => path.join(app.getPath("userData"), "metronom-mini.json");
 
-  // Yalnız uygulamanın kendi sayfaları bu kanalları kullanabilir
-  const izinli = (e) => {
+  // Yalnız uygulamanın kendi sayfaları (aynı köken) bu kanalları kullanabilir
+  const ayniKoken = (url) => {
     const kok = adres();
-    const url = e.senderFrame?.url;
     if (!kok || !url) return false;
     try {
       return new URL(url).origin === new URL(kok).origin;
@@ -73,6 +72,7 @@ function kur({ adres, anaPencereyiAc, ikon, preload }) {
       return false;
     }
   };
+  const izinli = (e) => ayniKoken(e.senderFrame?.url);
 
   const ustteTut = (w) => {
     // "screen-saver" düzeyi: Windows'ta tam ekran olmayan uygulamaların ve toplantı pencerelerinin üstünde
@@ -130,8 +130,7 @@ function kur({ adres, anaPencereyiAc, ikon, preload }) {
 
     w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     w.webContents.on("will-navigate", (e, url) => {
-      const kok = adres();
-      if (!kok || !url.startsWith(kok)) e.preventDefault();
+      if (!ayniKoken(url)) e.preventDefault();
     });
 
     let zaman = null;

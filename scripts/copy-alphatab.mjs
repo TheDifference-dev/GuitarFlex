@@ -1,5 +1,5 @@
 // alphaTab'in tarayıcıda ihtiyaç duyduğu dosyaları (script, font, soundfont) public/ altına kopyalar.
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const modules = join(process.cwd(), "node_modules");
@@ -7,7 +7,8 @@ const dist = join(modules, "@coderline", "alphatab", "dist");
 const out = join(process.cwd(), "public", "alphatab");
 
 mkdirSync(join(out, "soundfont"), { recursive: true });
-cpSync(join(dist, "alphaTab.min.js"), join(out, "alphaTab.min.js"));
+// alphaTab.min.js ayrıca kopyalanmaz (04.12.2026): hiçbir yer yüklemiyordu; eski kopyası silinir
+rmSync(join(out, "alphaTab.min.js"), { force: true });
 // Uygulamanın yüklediği dosya: alphaTab + çizim düzeltmesi (scripts/alphatab-ek.js)
 writeFileSync(
   join(out, "alphaTab.gf.js"),

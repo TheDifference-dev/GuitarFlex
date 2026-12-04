@@ -2,14 +2,8 @@
 
 import { ExternalLink } from "lucide-react";
 import { songUrl, type PopularSong } from "@/content/sarkilar";
-import { songsterrAdresi } from "@/lib/songsterr";
 import { defterIsle, kayitAc, populerKaydi, songsterrAramasiAcildi } from "@/lib/defter";
 import SongsterrBag from "./SongsterrBag";
-
-/** Songsterr'de arama adresi. Tablar uygulamada tutulmaz; arama Songsterr'in kendi sayfasında açılır. */
-export function songsterrAramaAdresi(q: string): string {
-  return songsterrAdresi(q.trim() || " ");
-}
 
 /**
  * Arama kutusunun altında: yazılan şarkı/sanatçıyı Şarkı Kütüphanesinde (Songsterr'in bütün kataloğu) arar.

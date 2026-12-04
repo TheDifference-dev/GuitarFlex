@@ -162,7 +162,7 @@ type SarkiKarti = { href: string; title: string; text: string; simge: SimgeTanim
 
 const SONG_CARDS: SarkiKarti[] = [
   { href: "/sarki-kutuphanesi/rehber", title: "Rehber Şarkılar", text: "Şarkı Rehberi: teknik bölümünden şarkıya, adım adım; tablar Songsterr'de açılır.", simge: yerSimgesi("sarkilar") },
-  { href: "/oynatici", title: "Tabla Keşfet", text: "Kendi Guitar Pro arşivini ve örnek şarkıları çok kanallı oynatıcıda çal.", simge: yerSimgesi("oynatici") },
+  { href: "/kutuphane", title: "Tab Oynatıcı", text: "GuitarFlex parçalarını ve kendi Guitar Pro dosyalarını çok kanallı oynatıcıda çal.", simge: yerSimgesi("oynatici") },
   { href: "/sarkilar/dogaclama", title: "Doğaçlama Çal", text: "Davul, bas ve gitar eşliğinde önerilen gamlarla solo çal.", simge: yerSimgesi("dogaclama") },
 ];
 

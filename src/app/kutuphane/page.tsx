@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import { Bant, MetinBag, SayfaBasi } from "@/components/site/Vitrin";
 import LibraryBrowser from "@/components/kutuphane/LibraryBrowser";
+import SongsNav, { OYNATICI_SEKMELERI } from "@/components/SongsNav";
 import { getLibrary, summary } from "@/lib/kutuphane";
 
-export const metadata: Metadata = { title: "Tab Oynatıcı ve Dosyalarım" };
+export const metadata: Metadata = { title: "Tab Oynatıcı" };
 
 export default async function LibraryPage() {
   const songs = (await getLibrary()).map(summary);
   return (
     <div>
+      <SongsNav baslik="Tab Oynatıcı" href="/kutuphane" sekmeler={OYNATICI_SEKMELERI} />
       <SayfaBasi
-        kirinti={[{ href: "/araclar", label: "Araçlar" }, { label: "Tab Oynatıcı ve Dosyalarım" }]}
-        baslik="Tab Oynatıcı ve Dosyalarım"
+        kirinti={[{ href: "/sarki-kutuphanesi", label: "Şarkılar" }, { label: "Tab Oynatıcı" }]}
+        baslik="Tab Oynatıcı"
         alt="GuitarFlex'in çalınabilir çok track'li parçaları (gitar, bas, davul, klavye…) ve kendi Guitar Pro dosyaların: aç, kapa, yavaşlat."
       >
         <MetinBag href="/sarki-kutuphanesi" buyuk>
@@ -21,7 +23,7 @@ export default async function LibraryPage() {
           Rehber Şarkılar
         </MetinBag>
         <MetinBag href="/oynatici" buyuk>
-          Tabla keşfet
+          Arşivim
         </MetinBag>
         <MetinBag href="/sarkilar/dogaclama" buyuk>
           Doğaçlama çal

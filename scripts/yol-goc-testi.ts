@@ -3,13 +3,15 @@
 //  2) Göç tablosu içerik paketiyle tutarlı: her hedef kod pakette var ve Ek bölümde; hiçbir kaynak kod pakette yok
 //  3) İçerik deposunda K18 öncesi sürüm (git, --eski <ref>, varsayılan cfbc0c2) okunabiliyorsa: eski koddaki adımın adı
 //     yeni koddaki adımın adıyla aynı ve eski pakette tabloda olmayan her kod yeni pakette aynen duruyor
+//  Aralık 2026 yol düzeni (kod değişmez, göç yok): Klavye E1 (triad çevrimleri) ana yola alındı, Kulak'a yeni ana bölüm
+//  D1 ("Ton İçinde Dereceler", adımlar D1.n) girdi, Ritim'de birebir aynı başlıklı 7 adım yeni ad aldı (ADI_DEGISEN)
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { OKUMA_KOD_GOC, YOL_GOC_SURUM, YOL_KOD_GOC, yolKoduGoc } from "../src/lib/yol-goc.ts";
 
 type Adim = { kod: string; ad: string; bolum: number };
-type Yol = { adimlar: Adim[]; bolumler: { no: number; ek?: boolean }[] };
+type Yol = { adimlar: Adim[]; bolumler: { no: number; ek?: boolean; kod?: string }[] };
 const ICERIK = path.join(process.cwd(), "..", "GuitarFlex-icerik");
 const ESKI = process.argv.includes("--eski") ? process.argv[process.argv.indexOf("--eski") + 1] : "cfbc0c2";
 const hatalar: string[] = [];
@@ -75,15 +77,25 @@ for (const [eski, yeni] of Object.entries(YOL_KOD_GOC)) {
   const y = yollar[ys];
   const a = y.adimlar.find((x) => x.kod === yk);
   bekle(!!a, `${yeni}: pakette yok`);
-  if (a) bekle(!!y.bolumler.find((b) => b.no === a.bolum)?.ek, `${yeni}: Ek bölümde değil`);
+  // Hedef, kodu E<n> olan bölümde (Ek bölüm; ya da ana yola alınmış Ek bölüm, kodu aynı)
+  if (a) bekle(y.bolumler.find((b) => b.no === a.bolum)?.kod === yk.split(".")[0], `${yeni}: E kodlu bölümde değil`);
   bekle(!y.adimlar.some((x) => x.kod === ek), `${eski}: eski kod pakette hâlâ var`);
 }
 const ekAdim = Object.entries(yollar).flatMap(([s, y]) => y.adimlar.filter((a) => y.bolumler.find((b) => b.no === a.bolum)?.ek).map((a) => `${s}/${a.kod}`));
+// K18'de Ek bölüme taşınan adımlar E<n>.<i> kodunu taşır (ana yola geri alınsa da: klavye/E1)
+const eKodlu = Object.entries(yollar).flatMap(([s, y]) => y.adimlar.filter((a) => /^E\d+\./.test(a.kod)).map((a) => `${s}/${a.kod}`));
 const hedefler = new Set(Object.values(YOL_KOD_GOC));
 // Armoni E4–E7 (Nota Okuma/Armoni kitapları) yeni ek bölümlerdir: eski kodları yok
-const k18Ek = ekAdim.filter((x) => !/^armoni\/E[4-7]\./.test(x));
+const k18Ek = eKodlu.filter((x) => !/^armoni\/E[4-7]\./.test(x));
 bekle(k18Ek.length === 36, `K18 ek adım sayısı ${k18Ek.length}`);
 bekle(k18Ek.every((x) => hedefler.has(x)), `tabloda olmayan ek adım: ${k18Ek.filter((x) => !hedefler.has(x)).join(", ")}`);
+
+// Yol düzeni: Ritim'de birebir aynı başlığı taşıyan adımlar ayırt edici ad aldı (kod aynı); başlık tekrarı kalmadı
+const ADI_DEGISEN = new Set(["ritim/3.3", "ritim/3.4", "ritim/5.2", "ritim/5.6", "ritim/8.4", "ritim/9.5", "ritim/9.7"]);
+const ritimAd = yollar.ritim.adimlar.map((a) => a.ad);
+bekle(new Set(ritimAd).size === ritimAd.length, `ritim: aynı başlıklı adım var (${ritimAd.filter((x, i) => ritimAd.indexOf(x) !== i).join(", ")})`);
+// Yeni ana bölüm adımları (D<n>.<i>): eski pakette yoktu, karşılaştırmaya girmez
+const yeniAna = (y: Yol) => y.adimlar.filter((a) => /^D\d+\./.test(a.kod)).length;
 
 // 3) K18 öncesi paketle karşılaştırma (git)
 let eskiOkundu = 0;
@@ -97,12 +109,13 @@ for (const [s, y] of Object.entries(yollar)) {
     continue;
   }
   eskiOkundu++;
-  bekle(s === "armoni" ? y.adimlar.length >= eski.adimlar.length : eski.adimlar.length === y.adimlar.length, `${s}: adım sayısı değişmiş (${eski.adimlar.length} → ${y.adimlar.length})`);
+  bekle(s === "armoni" ? y.adimlar.length >= eski.adimlar.length : eski.adimlar.length === y.adimlar.length - yeniAna(y), `${s}: adım sayısı değişmiş (${eski.adimlar.length} → ${y.adimlar.length - yeniAna(y)})`);
   for (const a of eski.adimlar) {
     const anahtar = `${s}/${a.kod}`;
     const hedef = (YOL_KOD_GOC[anahtar] ?? anahtar).split("/")[1];
     const b = y.adimlar.find((x) => x.kod === hedef);
-    bekle(b?.ad === a.ad, `${anahtar} → ${s}/${hedef}: ad farklı (${a.ad} / ${b?.ad})`);
+    if (ADI_DEGISEN.has(anahtar)) bekle(!!b && b.ad !== a.ad, `${anahtar}: yeni adı yok`);
+    else bekle(b?.ad === a.ad, `${anahtar} → ${s}/${hedef}: ad farklı (${a.ad} / ${b?.ad})`);
   }
 }
 

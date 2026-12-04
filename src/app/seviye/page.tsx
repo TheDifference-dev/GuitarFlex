@@ -25,7 +25,7 @@ export default async function SeviyeYoluPage() {
     <div>
       <SayfaBasi
         simge={yerSimgesi("seviye")}
-        kirinti={[{ href: "/elektro", label: "Elektro Gitar" }, { label: "Seviye Yolu" }]}
+        kirinti={[{ href: "/kurslar", label: "Kurslar" }, { label: "Seviye Yolu" }]}
         baslik="Seviye Yolu"
         alt="Beş seviye, tek yol. Bir seviyenin teknik, klavye, ritim ve teori derslerini birlikte çalış."
       >
@@ -34,7 +34,7 @@ export default async function SeviyeYoluPage() {
       <Bant ton="gri" className="pt-12">
         <p className="mx-auto mb-10 max-w-[820px] text-center text-muted">
           Kurslardaki alt bölümler beş seviyeye ayrıldı. Kurs kurs ilerleyebilir ya da seviyece çalışabilirsin. Kilit yok; seviyeyi bitirmek için o
-          seviyedeki tablı derslerin ve Okuma, Kulak, Ritim yolu adımlarının en az %70&apos;ini tamamla.
+          seviyedeki tablı derslerin ve Ritim, Kulak, Klavye yolu adımlarının en az %70&apos;ini tamamla. Nota Okuma isteğe bağlı.
         </p>
         <SeviyeKartlari items={items} />
       </Bant>

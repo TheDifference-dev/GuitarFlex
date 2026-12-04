@@ -115,7 +115,7 @@ function sayfaListesi() {
     if (s?.slug && typeof s.tex === "string") sayfalar.push({ url: `/kutuphane/${encodeURIComponent(s.slug)}`, grup: "kutuphane", kimlik: `kutuphane#${s.slug}`, baslik: s.title, tur: "ders" });
   }
   for (const b of BACKINGS) sayfalar.push({ url: `/sarkilar/dogaclama/${encodeURIComponent(b.slug)}`, grup: "dogaclama", kimlik: `eslik#${b.slug}`, baslik: b.title, tur: "ders" });
-  sayfalar.push({ url: "/oynatici", grup: "oynatici", kimlik: "oynatici#varsayilan", baslik: "Tabla Keşfet (varsayılan şarkı)", tur: "ders" });
+  sayfalar.push({ url: "/oynatici", grup: "oynatici", kimlik: "oynatici#varsayilan", baslik: "Tab Oynatıcı › Arşivim (varsayılan şarkı)", tur: "ders" });
   for (const s of SONGS) sayfalar.push({ url: `/oynatici?sarki=${encodeURIComponent(s.slug)}`, grup: "oynatici", kimlik: `oynatici#${s.slug}`, baslik: s.title, tur: "ders" });
   // Tabsız site sayfaları (yalnız (a): 200 ve konsolda hata yok): Şarkı Kütüphanesi sekmeleri, defter, profil, teori yolları
   for (const [url, baslik] of [
@@ -130,8 +130,8 @@ function sayfaListesi() {
   // Teori: ana sayfa, Armoni ve Nota Okuma kitapları, bütün A4 dersleri ve Sap Gezgini (tabsız: 200 + konsol temiz)
   for (const url of ["/teori", "/teori/armoni", "/teori/nota-okuma", ...TUM_DERSLER.map((d) => `/teori/${d.slug}`), "/sap-gezgini"])
     sayfalar.push({ url, grup: "teori", kimlik: `teori#${url}`, baslik: url, tur: "tabsiz" });
-  // Günlük Rutin (/rutin): günün ısınmasının ilk bloğu (oynatıcı Kromatik Isınma dersinin tabını blok temposuyla çalar)
-  sayfalar.push({ url: "/rutin", grup: "rutin", kimlik: "rutin", baslik: "Günlük Rutin", tur: "ders" });
+  // Bugün (/rutin): günün ısınmasının ilk bloğu (oynatıcı Kromatik Isınma dersinin tabını blok temposuyla çalar)
+  sayfalar.push({ url: "/rutin", grup: "rutin", kimlik: "rutin", baslik: "Bugün", tur: "ders" });
   for (const yol of ["ritim", "klavye", "kulak", "okuma", "armoni"]) {
     const y = jsonOku(`icerik/yollar/${yol}.json`);
     for (const a of y?.adimlar ?? []) sayfalar.push({ url: `/teori/yol/${yol}/${encodeURIComponent(a.kod)}`, grup: `yol:${yol}`, kimlik: `yol:${yol}#${a.kod}`, baslik: a.ad, tur: "adim", yol });

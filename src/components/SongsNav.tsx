@@ -11,11 +11,11 @@ export const SARKI_SEKMELERI = [
   { href: "/sarki-kutuphanesi/tum", label: "Tüm Şarkılar", match: (p: string) => p.startsWith("/sarki-kutuphanesi/tum") },
 ];
 
-/** Araçlar bölümünün sekmeleri (Tab Oynatıcı ve Tabla Keşfet sayfalarında) */
-export const ARAC_SEKMELERI = [
-  { href: "/araclar", label: "Pratik Araçları", match: (p: string) => p.startsWith("/araclar") },
-  { href: "/kutuphane", label: "Tab Oynatıcı ve Dosyalarım", match: (p: string) => p.startsWith("/kutuphane") },
-  { href: "/oynatici", label: "Tab Arşivi", match: (p: string) => p.startsWith("/oynatici") },
+/** Tab Oynatıcı'nın sekmeleri (04.12.2026: iki ayrı menü öğesi tek "Tab Oynatıcı" oldu): GuitarFlex parçaları ve kendi
+ *  dosyaların (/kutuphane) · bilgisayardaki Guitar Pro arşivin ve tek dosya açma (/oynatici) */
+export const OYNATICI_SEKMELERI = [
+  { href: "/kutuphane", label: "Parçalar ve Dosyalarım", match: (p: string) => p.startsWith("/kutuphane") },
+  { href: "/oynatici", label: "Arşivim", match: (p: string) => p.startsWith("/oynatici") },
 ];
 
 /** Bölümün yerel gezinme çubuğu (sayfanın ilk öğesi): varsayılan Şarkı Kütüphanesi sekmeleri */

@@ -493,8 +493,16 @@ function progresyonSorusu(listeler: string[][]): Soru {
 
 /* ------------------------------ Hazır banka (İP6b) ------------------------------ */
 
-/** İçerikteki ses tanımını çalınabilir işleve çevirir: ezgi (süreler vuruş) ya da akor dizisi */
+/** İçerikteki ses tanımını çalınabilir işleve çevirir: ezgi (süreler vuruş), akor dizisi ya da kadans + notalar */
 function sesCal(v: SesVeri): () => void {
+  // Kadans tonu kurar; 0,6 sn boşluktan sonra notalar (derece) biraz daha yüksek sesle, birer saniye arayla
+  if (v.tur === "kadans")
+    return () => {
+      const t0 = simdi() + 0.05;
+      v.akorlar.forEach((a, i) => akor(a, t0 + i * v.sure, { seconds: v.sure }));
+      const t1 = t0 + v.akorlar.length * v.sure + 0.6;
+      v.notalar.forEach((m, i) => nota(m, t1 + i, 1.4, 0.65));
+    };
   if (v.tur === "melodi")
     return () => {
       const t0 = simdi() + 0.05;

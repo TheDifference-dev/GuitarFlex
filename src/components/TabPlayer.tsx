@@ -1272,7 +1272,7 @@ function Player({
               type="button"
               data-dongu-dugmesi
               onClick={() => ac("dongu")}
-              className={`${ctl} h-8 w-5 !rounded-l-none !rounded-r-full !px-0 ${loop ? "bg-accent/15" : ""} ${panel === "dongu" ? "!bg-ink/[0.12]" : ""}`}
+              className={`${ctl} h-8 w-6 !rounded-l-none !rounded-r-full !px-0 ${loop ? "bg-accent/15" : ""} ${panel === "dongu" ? "!bg-ink/[0.12]" : ""}`}
               aria-haspopup="dialog"
               aria-expanded={panel === "dongu"}
               aria-label="Döngü seçenekleri: bu ölçü, seçim"

@@ -187,27 +187,3 @@ export function Kahraman({
     </section>
   );
 }
-
-/** Ana sayfa döşemesi (2 sütunlu ızgarada): 580 px yükseklik, ortalı 40 px başlık, 21 px alt başlık, iki hap düğme, altta görsel */
-export function DosemeAna({
-  ton,
-  baslik,
-  alt,
-  eylemler,
-  children,
-}: {
-  ton: "koyu" | "gri";
-  baslik: ReactNode;
-  alt?: ReactNode;
-  eylemler?: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <li className={`doseme-ana ${ton === "koyu" ? "bant-koyu" : ""}`}>
-      <h2 className="baslik-orta text-balance">{baslik}</h2>
-      {alt && <p className="alt-baslik-kucuk mx-auto mt-1.5 max-w-[30rem] text-pretty">{alt}</p>}
-      {eylemler && <Eylemler className="mt-[18px]">{eylemler}</Eylemler>}
-      <div className="flex w-full flex-1 flex-col items-center justify-end">{children}</div>
-    </li>
-  );
-}

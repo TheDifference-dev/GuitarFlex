@@ -30,24 +30,30 @@ type Menu = {
  * ya da bağlantılı sütun başlığına (Sutun.href) indirilir. Denetim: menuDenetle().
  */
 export const MENULER: Menu[] = [
+  // 04.12.2026 (ekip raporu + tasarım anayasası): üst menü en fazla 5 öğe — Bugün, Kurslar, Teori, Şarkılar, İlerleme.
+  // "Bugün ne çalışayım?" sorusunun cevabı tek yerde: Günlük Rutin'in yeni adı Bugün.
   {
-    id: "calis",
-    label: "Gitar Çalış",
-    href: "/kurslar",
-    active: (p) => ["/calis", "/akustik", "/elektro", "/kurslar", "/nasil-calismaliyim", "/seviye", "/sarkilar/dogaclama", "/rutin"].some((x) => p.startsWith(x)) && !p.startsWith("/calis/armoni"),
-    // 30.11.2026 sadeleştirme: her gün açılan Günlük Rutin en başta; bir sütun başlığı ile içindeki bağlantı aynı adı taşımaz;
-    // "Nasıl Çalışmalıyım?" Seviye Yolu ile aynı işi yapıyordu (sayfa /seviye'ye yönlenir).
+    id: "bugun",
+    label: "Bugün",
+    href: "/rutin",
+    active: (p) => p.startsWith("/rutin"),
     buyuk: [
-      { href: "/rutin", label: "Günlük Rutin", simge: yerSimgesi("rutin") },
-      { href: "/kurslar", label: "Tüm Kurslar", simge: yerSimgesi("kurslar") },
+      { href: "/rutin", label: "Bugün", simge: yerSimgesi("rutin") },
       { href: "/seviye", label: "Seviye Yolu", simge: yerSimgesi("seviye") },
     ],
+    sutunlar: [],
+  },
+  {
+    // Teknik Egzersizler (/elektro) Tüm Kurslar'ın alt kümesiydi: sayfa /kurslar'a yönlenir.
+    id: "kurslar",
+    label: "Kurslar",
+    href: "/kurslar",
+    active: (p) => ["/calis", "/akustik", "/elektro", "/kurslar", "/seviye"].some((x) => p.startsWith(x)) && !p.startsWith("/calis/armoni"),
+    buyuk: [{ href: "/kurslar", label: "Tüm Kurslar", simge: yerSimgesi("kurslar") }],
     sutunlar: [
       {
-        // "Teknik Egzersizler" = /elektro (yalnız 12 elektro teknik kursu). Arda, 24.11: teknikler menüde tek tek değil.
-        baslik: "Teknik",
+        baslik: "Temel",
         items: [
-          { href: "/elektro", label: "Teknik Egzersizler" },
           { href: "/calis/akorlar", label: "Akorlar" },
           { href: "/calis/kromatik-isinma", label: "Isınma Kütüphanesi" },
         ],
@@ -57,7 +63,6 @@ export const MENULER: Menu[] = [
         items: [
           { href: "/calis/gf-stiller", label: "Stiller" },
           { href: "/calis/gf-ekler", label: "Müzisyenlik Dersleri" },
-          { href: "/sarkilar/dogaclama", label: "Doğaçlama Çal" },
         ],
       },
     ],
@@ -90,11 +95,11 @@ export const MENULER: Menu[] = [
     ],
   },
   {
-    // "Şarkılarla Öğren" ayrı menü değil: Şarkı Kütüphanesi'nin Rehber Şarkılar / Tüm Şarkılar sekmeleri
-    id: "kutuphane",
-    label: "Şarkı Kütüphanesi",
+    // Şarkı Kütüphanesi, doğaçlama ve tab oynatıcı tek menüde: çalınacak her şey burada.
+    id: "sarkilar",
+    label: "Şarkılar",
     href: "/sarki-kutuphanesi",
-    active: (p) => p.startsWith("/sarki-kutuphanesi") || p === "/sarkilar",
+    active: (p) => p.startsWith("/sarki-kutuphanesi") || p.startsWith("/sarkilar") || p.startsWith("/kutuphane") || p.startsWith("/oynatici"),
     buyuk: [
       { href: "/sarki-kutuphanesi", label: "Şarkı Kütüphanesi", simge: yerSimgesi("sarki-kutuphanesi") },
       { href: "/sarki-kutuphanesi/rehber", label: "Rehber Şarkılar", simge: yerSimgesi("sarkilar") },
@@ -102,44 +107,36 @@ export const MENULER: Menu[] = [
     ],
     sutunlar: [
       {
+        baslik: "Çal",
+        items: [
+          { href: "/sarkilar/dogaclama", label: "Doğaçlama Çal" },
+          { href: "/kutuphane", label: "Tab Oynatıcı" },
+        ],
+      },
+      {
         baslik: "Songsterr",
         items: [{ href: "https://www.songsterr.com/", label: "Songsterr'i aç", songsterr: true }],
       },
     ],
   },
   {
-    id: "defter",
-    label: "Çalışma Defteri",
-    href: "/defter",
-    active: (p) => p.startsWith("/defter"),
-    buyuk: [{ href: "/defter", label: "Çalışma Defteri", simge: yerSimgesi("defter") }],
-    sutunlar: [],
-  },
-  {
-    id: "araclar",
-    label: "Araçlar",
-    href: "/araclar",
-    active: (p) => p.startsWith("/araclar") || p.startsWith("/kutuphane") || p.startsWith("/oynatici"),
-    buyuk: [
-      // Metronom ve Nota Testi aynı sayfanın (/araclar) iki çapasıydı: tek "Pratik Araçları" bağlantısı
-      { href: "/araclar", label: "Pratik Araçları", simge: yerSimgesi("metronom") },
-      { href: "/kutuphane", label: "Tab Oynatıcı ve Dosyalarım", simge: yerSimgesi("kutuphane") },
-      { href: "/oynatici", label: "Tab Arşivi", simge: yerSimgesi("oynatici") },
-    ],
-    // Sap Gezgini yalnız Teori menüsünde (aynı sayfa iki menüde olmasın)
-    sutunlar: [],
-  },
-  // Rig'im (30.11.2026, Arda: "şimdilik gizle, pasif"): menüden kalktı; kod ve kayıtlar duruyor (src/components/rig/, gf-rig).
-  {
-    id: "profil",
-    label: "Profil",
+    // Profil (görevler, seri, madalyalar), Çalışma Defteri ve metronom: çalışmanın kaydı ve araçları
+    id: "ilerleme",
+    label: "İlerleme",
     href: "/profil",
-    active: (p) => p.startsWith("/profil") || p.startsWith("/marka"),
-    // Profil sayfasının bölümleri (görevler, madalyalar, Şarkılarım, Görünüm) aynı sayfada: tek "Profil" bağlantısı.
-    buyuk: [{ href: "/profil", label: "Profil", simge: yerSimgesi("profil") }],
-    // Marka sayfası alt bilgide
-    sutunlar: [],
+    active: (p) => p.startsWith("/profil") || p.startsWith("/marka") || p.startsWith("/defter") || p.startsWith("/araclar"),
+    buyuk: [
+      { href: "/profil", label: "Profil", simge: yerSimgesi("profil") },
+      { href: "/defter", label: "Çalışma Defteri", simge: yerSimgesi("defter") },
+    ],
+    sutunlar: [
+      {
+        baslik: "Araçlar",
+        items: [{ href: "/araclar", label: "Metronom" }],
+      },
+    ],
   },
+  // Rig'im kaldırıldı (04.12.2026); kod "arsiv/rig-2026-12" etiketinde, kayıtlar (gf-rig) bu bilgisayarda duruyor.
 ];
 
 /** Aynı menüde aynı sayfaya (çapası atılmış adres) giden seçenek çiftleri; boş dizi = kural sağlanıyor */
@@ -307,7 +304,7 @@ export default function SiteHeader() {
                     >
                       <div className="mx-auto grid max-w-[1024px] grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))] gap-11 px-6 pb-[84px] pt-10">
                         <div>
-                          <p className="mb-3.5 text-[12px] leading-4 text-[#aeaeb2]">Keşfedin: {m.label}</p>
+                          <p className="mb-3.5 text-[12px] leading-4 text-[#aeaeb2]">{m.label}</p>
                           <ul className="space-y-2.5">
                             {m.buyuk.map((b) => (
                               <li key={b.href + b.label}>
@@ -386,7 +383,7 @@ export default function SiteHeader() {
         {mobil && (
           <div
             id="mobil-menu"
-            className="max-h-[calc(100dvh-3rem)] overflow-y-auto border-t border-line bg-[#1d1d1f] px-6 pb-8 pt-4 lg:hidden"
+            className="max-h-[calc(100dvh-3rem)] overflow-y-auto border-t border-white/10 bg-[#081430] px-6 pb-8 pt-4 lg:hidden"
             onClick={(e) => (e.target as HTMLElement).closest("a") && setMobil(false)}
           >
             <div className="mx-auto grid max-w-xl gap-6">

@@ -12,6 +12,8 @@ const { BrowserWindow, ipcMain, shell } = require("electron");
 
 const ANA_SAYFA = "https://www.songsterr.com/";
 const BASLIK = "Şarkı Kütüphanesi — Songsterr";
+// Songsterr'in kendi oturum bölümü (çerezler, depolama ayrı; izinlerin tümü main.cjs'de reddedilir)
+const BOLUM = "persist:songsterr";
 
 /** Songsterr (ya da alt alanı) üzerinde https adresi mi */
 function izinli(u) {
@@ -85,7 +87,7 @@ function kur({ uygulamaAdresi, anaPencere, ikon }) {
       icon: ikon,
       backgroundColor: "#f7f1e1",
       autoHideMenuBar: true,
-      webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, partition: "persist:songsterr" },
+      webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, partition: BOLUM },
     });
     pencere.removeMenu();
     // Sayfa başlığı değişse de pencere adı sabit kalsın
@@ -107,7 +109,7 @@ function kur({ uygulamaAdresi, anaPencere, ikon }) {
             height: 680,
             autoHideMenuBar: true,
             title: "Google ile giriş",
-            webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, partition: "persist:songsterr" },
+            webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, partition: BOLUM },
           },
         };
       }
@@ -134,9 +136,14 @@ function kur({ uygulamaAdresi, anaPencere, ikon }) {
   }
 
   ipcMain.handle("sarki-kutuphanesi-ac", (e, secenek) => {
+    // Yalnız uygulamanın kendi sayfaları (aynı köken; startsWith değil, bkz. main.cjs uygulamaAdresiMi)
     const u = uygulamaAdresi();
     const gonderen = e.senderFrame ? e.senderFrame.url : "";
-    if (!u || !gonderen.startsWith(u)) return false;
+    let ayni = false;
+    try {
+      ayni = Boolean(u && gonderen) && new URL(gonderen).origin === new URL(u).origin;
+    } catch {}
+    if (!ayni) return false;
     ac(secenek && typeof secenek.q === "string" ? secenek.q : "");
     return true;
   });
@@ -144,4 +151,4 @@ function kur({ uygulamaAdresi, anaPencere, ikon }) {
   return { ac, pencere: () => (pencere && !pencere.isDestroyed() ? pencere : null) };
 }
 
-module.exports = { kur, adres, izinli, BASLIK };
+module.exports = { kur, adres, izinli, BASLIK, BOLUM };

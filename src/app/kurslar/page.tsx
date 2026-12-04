@@ -11,7 +11,7 @@ import { getYol, YOLLAR, yolSayim } from "@/lib/yollar";
 
 export const metadata: Metadata = { title: "Tüm Kurslar" };
 
-/** Kurs kataloğu: Günlük Rutin kartı, akorlar ve ısınma, elektro teknikler, ek kurslar, müzik teorisi ve pratik yolları (arşivdekiler yok) */
+/** Kurs kataloğu: Bugün kartı, akorlar ve ısınma, elektro teknikler, ek kurslar, müzik teorisi ve pratik yolları (arşivdekiler yok) */
 export default async function CatalogPage() {
   const courses = await getCourses();
   const kartlar = courses.map((c) => kursKarti(c));
@@ -30,9 +30,9 @@ export default async function CatalogPage() {
         simge={yerSimgesi("kurslar")}
         kirinti={[{ label: "Tüm Kurslar" }]}
         baslik="Tüm Kurslar"
-        alt={`${kartlar.length} kurs, ${ders} ders. Hiçbiri kilitli değil: günlük rutinle ısın, sonra istediğin tekniğe doğrudan geç.`}
+        alt={`${kartlar.length} kurs, ${ders} ders. Hiçbiri kilitli değil: Bugün ekranıyla ısın, sonra istediğin tekniğe doğrudan geç.`}
       >
-        <HapBag href="/rutin">Günlük Rutin</HapBag>
+        <HapBag href="/rutin">Bugün</HapBag>
         <MetinBag href="/seviye" buyuk>
           Seviye Yolu
         </MetinBag>
@@ -42,8 +42,8 @@ export default async function CatalogPage() {
           <UygulamaSimgesi simge={kursSimgesi("gunluk-rutin")} boyut={44} />
           <span className="min-w-0 flex-1">
             <span className="eyebrow">Her gün · 10 dk ısınma</span>
-            <span className="block text-lg font-semibold">Günlük Rutin</span>
-            <span className="block text-sm text-muted">Her gün dört farklı ısınma zamanlayıcıyla; sonra 20 dk seçtiğin teknikler ve kendi şarkıların. Hepsi metronomla.</span>
+            <span className="block text-lg font-semibold">Bugün</span>
+            <span className="block text-sm text-muted">Dört adım: zamanlayıcılı ısınma, seviyene uygun teknikler, kulak ve sap, şarkı ve doğaçlama. Hepsi metronomla.</span>
           </span>
           <ArrowRight size={18} className="shrink-0 text-accent" />
         </Link>

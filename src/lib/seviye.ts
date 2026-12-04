@@ -143,7 +143,7 @@ function adimSeviyesi(y: Yol, a: YolAdim): Level | undefined {
   return b && isLevel(b.seviye) ? b.seviye : undefined;
 }
 
-/** Bitirme koşulundaki yolların (Okuma, Kulak, Ritim) adımlarını seviyelere dağıtır; paket yoksa boş */
+/** Bitirme koşulundaki yolların (Ritim, Kulak, Klavye) adımlarını seviyelere dağıtır; paket yoksa boş */
 async function yolAdimlari(): Promise<Record<Level, SeviyeYolu[]>> {
   const yollar = (await Promise.all(KOSUL_YOLLARI.map((slug) => getYol(slug)))).filter((y): y is Yol => Boolean(y));
   const out = Object.fromEntries(LEVELS.map((lv) => [lv, [] as SeviyeYolu[]])) as Record<Level, SeviyeYolu[]>;
