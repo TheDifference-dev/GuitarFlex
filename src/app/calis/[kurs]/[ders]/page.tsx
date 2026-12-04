@@ -12,6 +12,7 @@ import { assetUrl, getCourse } from "@/lib/courses";
 import { gitarProgrami } from "@/lib/gitarTonu";
 import { getOyun } from "@/lib/oyun-veri";
 import GunlukSerit from "@/components/rutin/GunlukSerit";
+import SiradakiDers from "@/components/rutin/SiradakiDers";
 
 /** Armoni kursunun eğitim kartları → Teori › Armoni'deki A4 dersi (alt bölüm kodu → ders) */
 const ARMONI_EGITIM: Record<string, string> = {
@@ -53,6 +54,7 @@ export default async function LessonPage(props: PageProps<"/calis/[kurs]/[ders]"
       <div className="space-y-2">
         <DersUstGezinme anahat={anahat} dersId={lesson.id} />
         {gunluk !== undefined && <GunlukSerit kurs={course.slug} kural={gunluk} />}
+        <SiradakiDers dersKey={lessonKey(course.slug, lesson.id)} />
       </div>
 
       <LessonPractice

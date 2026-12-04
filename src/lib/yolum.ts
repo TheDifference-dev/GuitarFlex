@@ -77,10 +77,10 @@ export function siradakiDersler(sira: Record<Level, YolDersi[]>, seviye: Level, 
   return { seviye, dersler: [] };
 }
 
-/** Dersin kursu ve adresi ("kurs/ders" anahtarından) */
+/** Dersin kursu ve adresi ("kurs/ders" anahtarından); ders sayfasında günlük Teknik şeridi görünsün diye ?gunluk=teknik */
 export function yolDersiAdresi(d: YolDersi): { kurs: string; href: string } {
   const i = d.k.indexOf("/");
   const kurs = d.k.slice(0, i);
   const id = d.k.slice(i + 1);
-  return { kurs, href: `/calis/${kurs}/${encodeURIComponent(id)}` };
+  return { kurs, href: `/calis/${kurs}/${encodeURIComponent(id)}?gunluk=teknik` };
 }
