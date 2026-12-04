@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { Check, ChevronRight, Ear, Flame, Guitar, Music, Play } from "lucide-react";
-import { gununIsinmasi } from "@/content/rutin";
+import { gununIsinmasi, teknik } from "@/content/rutin";
 import { SEVIYE } from "@/content/seviyeler";
 import UygulamaSimgesi from "@/components/site/UygulamaSimgesi";
 import SeviyeSecici from "@/components/rutin/SeviyeSecici";
@@ -91,6 +91,10 @@ export default function BugunPlaniKarti({
           ) : devam ? (
             <>
               Kaldığın ders: <span className="font-semibold text-text">{devam.ad}</span>
+            </>
+          ) : plan.teknikler.length ? (
+            <>
+              Seçtiğin teknikler: <span className="font-semibold text-text">{plan.teknikler.map((t) => teknik(t)?.ad ?? t).join(" · ")}</span>
             </>
           ) : (
             "Bugün'de tekniklerini seç"
