@@ -58,12 +58,20 @@ export const MENU_TABANI: Menu[] = [
       { href: "/kurslar", label: "Tüm Kurslar", simge: yerSimgesi("kurslar") },
       { href: "/seviye", label: "Seviye Yolu", simge: yerSimgesi("seviye") },
     ],
-    // Sütunlar ve alt başlıkları içerikten gelir (lib/menu-veri.ts › getKursMenusu, layout'ta); bu liste yalnız yedek.
-    // Müzisyenlik menüde yok (04.12.2026): dersleri Seviye Yolu sırasında ve Tüm Kurslar'da.
+    // Sütunlar Tüm Kurslar'ın gruplarıyla aynı; alt başlıkları içerikten gelir (lib/menu-veri.ts › getKursMenusu, layout'ta).
+    // Bu liste yalnız yedek. Müzisyenlik menüde yok (04.12.2026): dersleri Seviye Yolu sırasında ve Tüm Kurslar'da.
     sutunlar: [
-      { baslik: "Akorlar", href: "/calis/akorlar", items: [] },
-      { baslik: "Günlük Isınma", href: "/calis/kromatik-isinma", items: [{ href: "/rutin#isinma", label: "Bugünün ısınması", not: "10 dk" }] },
-      { baslik: "Stiller", href: "/calis/gf-stiller", items: [] },
+      {
+        baslik: "Akorlar ve Günlük Isınma",
+        href: "/kurslar#grup-akor",
+        items: [
+          { href: "/calis/akorlar", label: "Akorlar" },
+          { href: "/calis/kromatik-isinma", label: "Isınma Kütüphanesi" },
+          { href: "/rutin#isinma", label: "Bugünün ısınması", not: "10 dk" },
+        ],
+      },
+      { baslik: "Elektro Gitar Teknikleri", href: "/kurslar#grup-elektro", items: [] },
+      { baslik: "Stiller", href: "/kurslar#grup-ileri", items: [{ href: "/calis/gf-stiller", label: "Stiller kursu" }] },
     ],
   },
   {
@@ -71,15 +79,18 @@ export const MENU_TABANI: Menu[] = [
     label: "Teori",
     href: "/teori",
     active: (p) => p.startsWith("/teori") || p.startsWith("/calis/armoni") || p.startsWith("/sap-gezgini"),
-    buyuk: [
-      { href: "/teori", label: "Müzik Teorisi", simge: yerSimgesi("teori") },
-      { href: "/sap-gezgini", label: "Sap Gezgini", simge: yerSimgesi("sap-gezgini") },
-    ],
-    // Teori Dersleri beş seviyesiyle, Armoni üniteleriyle, Nota Okuma konularıyla, Pratik yollarıyla (müfredattan)
+    buyuk: [{ href: "/teori", label: "Müzik Teorisi", simge: yerSimgesi("teori") }],
+    // Alt başlıklar Teori sayfasının bölümleriyle aynı sırada (04.12.2026, Arda): Kitaplar · Pratik · Teori Dersleri
     sutunlar: [
-      { baslik: "Teori Dersleri", href: "/teori#dersler", items: SEVIYELER.map((s) => ({ href: `/teori#seviye-${s.no}`, label: s.ad })) },
-      { baslik: "Armoni", href: "/teori/armoni", items: ARMONI_UNITELERI.map((u) => ({ href: `/teori/armoni#unite-${u.no}`, label: u.ad })) },
-      { baslik: "Nota Okuma", href: "/teori/nota-okuma", items: OKUMA_KONULARI.map((k) => ({ href: `/teori/nota-okuma#konu-${k.no}`, label: k.ad })) },
+      {
+        baslik: "Kitaplar",
+        href: "/teori#kitaplar",
+        items: [
+          { href: "/teori/armoni", label: "Armoni", not: `${ARMONI_UNITELERI.length} ünite` },
+          { href: "/teori/nota-okuma", label: "Nota Okuma", not: `${OKUMA_KONULARI.length} konu` },
+          { href: "/sap-gezgini", label: "Sap Gezgini" },
+        ],
+      },
       {
         baslik: "Pratik",
         href: "/teori#pratik",
@@ -87,9 +98,9 @@ export const MENU_TABANI: Menu[] = [
           { href: "/teori/yol/ritim", label: "Ritim" },
           { href: "/teori/yol/klavye", label: "Klavye Görselleştirme" },
           { href: "/teori/yol/kulak", label: "Kulak Eğitimi" },
-          { href: "/teori/yol/okuma", label: "Okuma" },
         ],
       },
+      { baslik: "Teori Dersleri", href: "/teori#dersler", items: SEVIYELER.map((s) => ({ href: `/teori#seviye-${s.no}`, label: s.ad })) },
     ],
   },
   {

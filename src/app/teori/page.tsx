@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bant, HapBag, MetinBag, SayfaBasi } from "@/components/site/Vitrin";
+import { Bant, HapBag, SayfaBasi } from "@/components/site/Vitrin";
 import { getYol, yolSayim } from "@/lib/yollar";
 import UygulamaSimgesi from "@/components/site/UygulamaSimgesi";
 import { kursSimgesi, yerSimgesi, yolSimgesi, type SimgeTanim } from "@/lib/simge";
@@ -39,22 +39,19 @@ export default async function TheoryPage() {
   return (
     <div>
       <SayfaBasi simge={yerSimgesi("teori")} kirinti={[{ label: "Müzik Teorisi" }]} baslik="Müzik Teorisi" alt="Başlangıçtan ileriye tek sıra: oku, sapta dene, sınavla pekiştir.">
-        <HapBag href="#dersler">Teori Dersleri</HapBag>
-        <MetinBag href="/teori/armoni" buyuk>
-          Armoni
-        </MetinBag>
-        <MetinBag href="/teori/nota-okuma" buyuk>
-          Nota Okuma
-        </MetinBag>
-        <MetinBag href="#pratik" buyuk>
+        {/* Alt başlıklar (menüdeki Teori sütunlarıyla aynı sırada): Kitaplar · Pratik · Teori Dersleri */}
+        <HapBag href="#kitaplar">Kitaplar</HapBag>
+        <HapBag href="#pratik" ikincil>
           Pratik
-        </MetinBag>
-        <MetinBag href="/sap-gezgini" buyuk>
-          Sap Gezgini
-        </MetinBag>
+        </HapBag>
+        <HapBag href="#dersler" ikincil>
+          Teori Dersleri
+        </HapBag>
       </SayfaBasi>
 
-      <Bant ton="gri">
+      <Bant ton="gri" id="kitaplar" className="scroll-mt-12">
+        <h2 className="baslik-orta mb-2 text-center">Kitaplar</h2>
+        <p className="mx-auto mb-8 max-w-[640px] text-center text-muted">Armoni ve Nota Okuma baştan sona birer kitap; Sap Gezgini serbest çalışma için.</p>
         <div className="mx-auto grid max-w-[1100px] gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Doseme href="/teori/armoni" simge={kursSimgesi("armoni")} ust="Kitap · ünite sonu sınavları" ad="Armoni" not={`${ARMONI_UNITELERI.length} ünite · ${sinav} sınav adımı`} eylem="Armoniye başla" />
           <Doseme href="/teori/nota-okuma" simge={yolSimgesi("okuma")} ust="Kitap · sıfırdan ileriye" ad="Nota Okuma" not={`${OKUMA_KONULARI.length} konu · her konuda ders ve alıştırma`} eylem="Okumaya başla" />

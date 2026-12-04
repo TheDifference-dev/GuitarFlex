@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { Check, ExternalLink, Flame, Trophy } from "lucide-react";
 import { dersAdresi, type KursAnahat, type KursKarti } from "@/lib/katalog";
 import { anahatDersleri, dersBitti, siradakiDers, sonCalisilan } from "@/lib/katalog-ilerleme";
 import { gorevler, gunler, seri, type OyunVeri } from "@/lib/oyun";
 import { formatDuration, streak, today, totalSeconds, useProgress } from "@/lib/progress";
-import type { Level } from "@/content/types";
+import { SEVIYE } from "@/content/seviyeler";
+import { GUN_ADLARI, GUN_KISA, gunTarihi, haftaOzeti, sureYaz } from "@/lib/defter-cekirdek";
+import { seviyeIlerlemesi, useYolum } from "@/lib/yolum";
 import { seviyeSimgesi, yerSimgesi, yolSimgesi, type SimgeRengi } from "@/lib/simge";
 import SongsterrBag from "@/components/SongsterrBag";
 import { defterIsle, kayitAc, songsterrKaydi, useDefter } from "@/lib/defter";
@@ -19,13 +21,14 @@ import BugunPlaniKarti from "./BugunPlaniKarti";
 import type { YolSirasi } from "@/lib/seviye";
 import type { BugunEsligi, BugunYolu } from "@/lib/bugun-veri";
 
-export type SeviyeBasamagi = { level: Level; ad: string; etut: string };
 export type TeoriYolu = { slug: string; href: string; ad: string; etiket: string; not: string };
 export type RehberSarki = { adim: number; title: string; artist: string; kind: string; madalya?: string; url: string; renk: SimgeRengi };
 type Sayilar = { elektroKurs: number; elektroDers: number; akustikKurs: number; akustikDers: number; eslik: number };
 
 /** Ana sayfa bandının zemini: açık bantlar her temada açık kalır, koyu bantlar her temada koyu (sıra korunur) */
 type BantTonu = "beyaz" | "gri" | "uzay" | "siyah";
+const hic = () => () => {};
+
 const TON: Record<BantTonu, string> = {
   beyaz: "acik-kapsam bg-[var(--bg)]",
   gri: "acik-kapsam bg-[var(--band)]",
@@ -68,14 +71,13 @@ function AnaBant({
 
 /**
  * Ana sayfa (apple.com düzeni, sade): ince günlük görev şeridi, sonra tam genişlik bantlar sırayla —
- * kapak (Van Gogh tablosu) · [kaldığın yerden devam et] · kurslar (beyaz, her kurs kendi renginde) · Seviye Yolu (uzay grisi) ·
+ * kapak (Van Gogh tablosu) · bugünkü planın · kurslar (beyaz, her kurs kendi renginde) · Bu haftan (uzay grisi) ·
  * Şarkılar (açık gri: Rehber Şarkılar ve Tüm Kütüphane) · Teori (siyah) · Elektro / Günlük Rutin (akustik arşivde değilse Akustik) /
  * Doğaçlama / Araçlar döşemeleri (beyaz).
  */
 export default function AnaSayfa({
   kartlar,
   anahatlar,
-  seviyeler,
   yollar,
   rehber,
   rehberSayisi,
@@ -90,7 +92,6 @@ export default function AnaSayfa({
   izgara: IzgaraOgesi[];
   kartlar: KursKarti[];
   anahatlar: KursAnahat[];
-  seviyeler: SeviyeBasamagi[];
   yollar: TeoriYolu[];
   /** Şarkı Rehberi'nin ilk adımları (önizleme) */
   rehber: RehberSarki[];
@@ -171,46 +172,8 @@ export default function AnaSayfa({
         )}
       </AnaBant>
 
-      {/* Seviye Yolu: uzay grisi, basamaklar yeşilden mora */}
-      <AnaBant
-        ton="uzay"
-        baslik="Seviye Yolu"
-        alt="Beş seviye, tek yol. Kilit yok."
-        eylemler={
-          <>
-            <HapBag href="/seviye">Daha Fazla Bilgi</HapBag>
-            <HapBag href="/seviye/L1" ikincil>
-              L1&apos;den Başla
-            </HapBag>
-          </>
-        }
-      >
-        <ol className="mx-auto mt-12 grid w-full max-w-[1024px] grid-cols-2 items-end gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {seviyeler.map((s, i) => {
-            const simge = seviyeSimgesi(s.level);
-            return (
-              <li key={s.level}>
-                <Link
-                  href={`/seviye/${s.level}`}
-                  data-renk={simge.renk}
-                  className="yukselen flex min-h-40 flex-col justify-between rounded-[var(--radius-card)] p-5 text-left text-white lg:min-h-[var(--basamak)]"
-                  // Merdiven yüksekliği yalnız geniş ekranda (dar ekranda kartlar eşit, iki ya da üç sütun)
-                  style={{ "--basamak": `${10 + i * 2.5}rem`, background: "linear-gradient(180deg, var(--r1) 0%, var(--r2) 60%)" } as CSSProperties}
-                >
-                  <span className="flex items-center gap-2">
-                    <UygulamaSimgesi simge={simge} boyut={32} />
-                    <span className="rounded-full bg-black/25 px-2 py-0.5 text-[13px] font-semibold tabular-nums">{s.level}</span>
-                  </span>
-                  <span>
-                    <span className="block font-[family-name:var(--font-display)] text-[21px] font-semibold leading-tight">{s.ad}</span>
-                    <span className="mt-1 block text-[13px] text-white/90">{s.etut}</span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-      </AnaBant>
+      {/* Bu haftan (04.12.2026): Seviye Yolu bandının yerine; seviye seçimi plan kartında ("Nereden başlıyorsun?") */}
+      <HaftaBandi yolSirasi={plan.yolSirasi} hedefDk={oyun?.gorevler.egzersizDk ?? 20} />
 
       {/* Şarkılar: Rehber Şarkılar (GuitarBear Şarkı Rehberi sırası) ve Tüm Kütüphane (Songsterr) */}
       <AnaBant
@@ -346,6 +309,128 @@ export default function AnaSayfa({
         </ul>
       </section>
     </div>
+  );
+}
+
+/**
+ * Bu haftan (04.12.2026, Arda: Seviye Yolu bandı "Nereden başlıyorsun?" ile aynı şeyi gösteriyordu; yerine bu bant): pazartesiden
+ * pazara her günün çalışma dakikası (Çalışma Defteri'nin hafta özetiyle aynı hesap), günlük hedef, haftanın toplamı ve seçilen
+ * seviyedeki ilerleme. Tek seri: tek renk (birincil sarı); hedef her sütunda kesikli çizgi; değer üzerine gelince ya da odakta.
+ */
+function HaftaBandi({ yolSirasi, hedefDk }: { yolSirasi: YolSirasi; hedefDk: number }) {
+  const bugun = useSyncExternalStore(hic, today, () => null);
+  const p = useProgress();
+  const defter = useDefter();
+  const yolum = useYolum();
+  const ozet = useMemo(() => {
+    if (!bugun) return null;
+    const ilerleme = new Map<string, number>();
+    for (const [t, g] of gunler(p)) ilerleme.set(t, g.egzersiz + g.serbest);
+    return haftaOzeti(defter, ilerleme, gunTarihi(bugun), hedefDk);
+  }, [p, defter, bugun, hedefDk]);
+  const seviye = bugun ? yolum.seviye : null;
+  const sv = seviye ? seviyeIlerlemesi(yolSirasi.seviye[seviye], p) : null;
+  const tepe = ozet ? Math.max(60, ...ozet.gunler.map((g) => Math.max(g.sn, g.hedef))) : 60;
+  const tutan = ozet?.gunler.filter((g) => g.tamam).length ?? 0;
+  const dk = (sn: number) => Math.round(sn / 60);
+  const yuzde = (n: number) => `${Math.min(100, (n / tepe) * 100)}%`;
+  return (
+    <AnaBant
+      ton="uzay"
+      id="hafta"
+      baslik="Bu haftan."
+      alt="Her gün kaç dakika çaldığın, hedefi tutan günler ve seviyendeki ilerleme."
+      eylemler={
+        <>
+          <HapBag href="/profil">Profil</HapBag>
+          <HapBag href="/defter#takvim" ikincil>
+            Çalışma Defteri
+          </HapBag>
+        </>
+      }
+    >
+      <div className="mx-auto mt-12 grid w-full max-w-[1024px] gap-3 text-left lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" data-hafta>
+        <figure className="card p-5 sm:p-6">
+          <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <span className="font-semibold">Günlük çalışma</span>
+            <span className="flex items-center gap-2 text-[13px] text-muted">
+              <span className="inline-block w-5 border-t-2 border-dashed border-[color:var(--muted)]" aria-hidden /> günlük hedef
+            </span>
+          </figcaption>
+          <div className="relative">
+            {ozet && ozet.toplam === 0 && (
+              <p className="absolute inset-x-0 top-[38%] z-10 px-4 text-center text-sm text-muted">
+                Bu hafta henüz çalışma yok.{" "}
+                <Link href="/rutin" className="font-semibold text-[color:var(--link)] hover:underline">
+                  Bugün&apos;ün planıyla başla ›
+                </Link>
+              </p>
+            )}
+            <ol className="mt-5 grid h-48 grid-cols-7 gap-2 sm:gap-3" aria-label="Bu haftanın günleri, dakika">
+              {(ozet?.gunler ?? Array.from({ length: 7 }, () => null)).map((g, i) => {
+                const bugunMu = !!g && g.tarih === bugun;
+                const gelecek = !!g && !!bugun && g.tarih > bugun;
+                const etiket = g ? `${GUN_ADLARI[i]}: ${dk(g.sn)} dk${g.hedef ? ` / hedef ${dk(g.hedef)} dk` : ""}${g.tamam ? ", hedef tuttu" : ""}` : GUN_ADLARI[i];
+                return (
+                  <li key={i} className="group relative flex min-w-0 flex-col items-stretch" tabIndex={g ? 0 : -1} aria-label={etiket} title={etiket}>
+                    <span className="relative flex-1">
+                      {g && g.hedef > 0 && <span className="absolute inset-x-0 border-t-2 border-dashed border-[color:var(--muted)] opacity-70" style={{ bottom: yuzde(g.hedef) }} aria-hidden />}
+                      {g && g.sn > 0 && (
+                        <span className="absolute inset-x-1 bottom-0 min-h-1 rounded-t-[4px] bg-[var(--primary)] transition group-hover:brightness-110" style={{ height: yuzde(g.sn) }} aria-hidden />
+                      )}
+                      {g && (
+                        <span
+                          className={`pointer-events-none absolute inset-x-0 z-10 -translate-y-1 text-center text-[12px] font-semibold tabular-nums ${bugunMu && g.sn > 0 ? "" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`}
+                          style={{ bottom: yuzde(Math.max(g.sn, 1)) }}
+                          aria-hidden
+                        >
+                          {dk(g.sn)}
+                        </span>
+                      )}
+                    </span>
+                    <span className={`mt-2 flex items-center justify-center gap-1 border-t border-[color:var(--line)] pt-2 text-[12px] ${bugunMu ? "font-semibold text-heading" : gelecek ? "text-muted opacity-60" : "text-muted"}`} aria-hidden>
+                      {GUN_KISA[i]}
+                      {g?.tamam && <Check size={12} strokeWidth={3} className="text-[var(--primary)]" />}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </figure>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          <div className="card flex flex-col p-5 sm:p-6">
+            <span className="text-[13px] font-semibold text-muted">Bu hafta</span>
+            <span className="mt-1 font-[family-name:var(--font-display)] text-[34px] font-semibold leading-none tabular-nums text-heading">{ozet ? (ozet.toplam >= 60 ? sureYaz(ozet.toplam) : "0 dk") : "—"}</span>
+            <span className="mt-2 text-sm text-muted">
+              {tutan} / 7 gün hedef tuttu{ozet?.hedefToplam ? ` · haftalık hedefin %${ozet.yuzde}'i` : ""}
+            </span>
+          </div>
+          <Link href={seviye ? `/seviye/${seviye}` : "/seviye"} className="card group flex flex-col p-5 transition hover:bg-[var(--panel-2)] sm:p-6" data-hafta-seviye>
+            <span className="flex items-center gap-2.5">
+              {seviye && <UygulamaSimgesi simge={seviyeSimgesi(seviye)} boyut={32} />}
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold text-muted">Seviye Yolu</span>
+                <span className="block truncate font-semibold leading-tight">{seviye ? `${seviye} · ${SEVIYE[seviye].ad}` : "Seviye seçilmedi"}</span>
+              </span>
+            </span>
+            {sv ? (
+              <>
+                <span className="mt-4 block h-2 overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-valuemin={0} aria-valuemax={sv.toplam} aria-valuenow={sv.bitti} aria-label={`${seviye} ilerlemesi`}>
+                  <span className="block h-full rounded-full bg-[var(--primary)]" style={{ width: `${sv.toplam ? (sv.bitti / sv.toplam) * 100 : 0}%` }} />
+                </span>
+                <span className="mt-2 text-sm tabular-nums text-muted">
+                  {sv.bitti} / {sv.toplam} ders tamam
+                </span>
+              </>
+            ) : (
+              <span className="mt-2 text-sm text-muted">Seviyeni yukarıdaki plandan seç; dersler o seviyenin sırasıyla gelir.</span>
+            )}
+            <span className="metin-bag mt-auto pt-3 text-[14px]">Yolun tamamı ›</span>
+          </Link>
+        </div>
+      </div>
+    </AnaBant>
   );
 }
 

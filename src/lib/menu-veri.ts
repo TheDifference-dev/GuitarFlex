@@ -1,6 +1,7 @@
 import type { Sutun } from "@/components/SiteHeader";
 import { getCourse, getCourses } from "./courses";
-import { kursGrubu } from "./katalog";
+import type { Course } from "@/content/types";
+import { GRUP_ADI, kursGrubu, type KursGrubu } from "./katalog";
 
 /** "Blues: Shuffle Comping, …" → "Blues" (alt başlıkta kısa ad) */
 const kisaAd = (t: string) => t.split(":")[0].trim();
@@ -8,10 +9,9 @@ const kisaAd = (t: string) => t.split(":")[0].trim();
 let onbellek: { zaman: number; veri: Promise<Sutun[]> } | null = null;
 
 /**
- * Üst menünün Kurslar paneli (04.12.2026, Arda: "Kurslar'ın üstüne gelince akorlar, günlük ısınma, elektro gitar
- * teknikleri, stiller olsun; alt başlıklar olsun"). Alt başlıklar içerikten gelir: Akorlar ve Isınma Kütüphanesi'nin
- * bölümleri, elektro teknik kursları, Stiller'in alt bölümleri. Bölüm bağlantıları kurs sayfasında o bölüme kayar
- * (#bolum-s1, #bolum-1.1). İçerik paketi her istekte okunmasın diye bir dakika bellekte tutulur.
+ * Üst menünün Kurslar paneli: alt başlıklar Tüm Kurslar sayfasının gruplarıyla aynı (04.12.2026, Arda: "akorlar ve günlük
+ * ısınma, elektro gitar teknikleri, stiller alt başlık olsun"). Her başlık sayfadaki gruba kayar (#grup-akor …); altındakiler
+ * o grubun kursları, Stiller'de stil bölümleri (#bolum-1.1). İçerik paketi her istekte okunmasın diye bir dakika bellekte tutulur.
  */
 export function getKursMenusu(): Promise<Sutun[]> {
   if (onbellek && Date.now() - onbellek.zaman < 60_000) return onbellek.veri;
@@ -23,24 +23,28 @@ export function getKursMenusu(): Promise<Sutun[]> {
   return veri;
 }
 
+const kartAdi = (c: Course) => (c.cardTitle ?? c.title).replace(/\s*\(Yeni\)$/, "");
+
 async function kur(): Promise<Sutun[]> {
-  const [kurslar, akor, isinma, stil] = await Promise.all([getCourses(), getCourse("akorlar"), getCourse("kromatik-isinma"), getCourse("gf-stiller")]);
-  const bolumler = (slug: string, c: typeof akor) => (c?.sections ?? []).map((s) => ({ href: `/calis/${slug}#bolum-s${s.number}`, label: s.title }));
+  const [kurslar, stil] = await Promise.all([getCourses(), getCourse("gf-stiller")]);
+  const grup = (g: KursGrubu) => kurslar.filter((c) => kursGrubu(c) === g);
   return [
-    { baslik: "Akorlar", href: "/calis/akorlar", items: bolumler("akorlar", akor) },
     {
-      baslik: "Günlük Isınma",
-      href: "/calis/kromatik-isinma",
-      items: [{ href: "/rutin#isinma", label: "Bugünün ısınması", not: "10 dk" }, ...bolumler("kromatik-isinma", isinma)],
+      baslik: GRUP_ADI.akor,
+      href: "/kurslar#grup-akor",
+      items: [
+        ...grup("akor").map((c) => ({ href: `/calis/${c.slug}`, label: kartAdi(c), not: `${c.sections.length} bölüm` })),
+        { href: "/rutin#isinma", label: "Bugünün ısınması", not: "10 dk" },
+      ],
     },
     {
-      baslik: "Elektro Gitar Teknikleri",
+      baslik: GRUP_ADI.elektro,
       href: "/kurslar#grup-elektro",
-      items: kurslar.filter((c) => kursGrubu(c) === "elektro").map((c) => ({ href: `/calis/${c.slug}`, label: (c.cardTitle ?? c.title).replace(/\s*\(Yeni\)$/, "") })),
+      items: grup("elektro").map((c) => ({ href: `/calis/${c.slug}`, label: kartAdi(c) })),
     },
     {
-      baslik: "Stiller",
-      href: "/calis/gf-stiller",
+      baslik: GRUP_ADI.ileri,
+      href: "/kurslar#grup-ileri",
       items: (stil?.sections ?? []).flatMap((s) => s.chapters.map((ch) => ({ href: `/calis/gf-stiller#bolum-${ch.code}`, label: kisaAd(ch.title), not: ch.level }))),
     },
   ];

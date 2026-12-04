@@ -1,16 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { GRUP_ADI, type KursAilesi, type KursGrubu, type KursKarti } from "@/lib/katalog";
 import { kartIlerleme } from "@/lib/katalog-ilerleme";
 import { useProgress } from "@/lib/progress";
-import { yolSimgesi } from "@/lib/simge";
 import KursKartiKucuk from "./KursKartiKucuk";
-import UygulamaSimgesi from "./UygulamaSimgesi";
-
-export type YolKarti = { slug: string; href: string; etiket: string; ad: string; not: string };
 
 const AILELER: [KursAilesi | "", string][] = [
   ["", "Tümü"],
@@ -27,14 +22,14 @@ const DURUMLAR: [Durum, string][] = [
 ];
 const SIRA: KursGrubu[] = ["rehber", "akor", "elektro", "ileri", "ek", "akustik", "teori"];
 /** Grup başlığının yanındaki kısa açıklama */
-const GRUP_NOTU: Partial<Record<KursGrubu, string>> = { ileri: "orta-ileri seviye ek kurslar" };
+const GRUP_NOTU: Partial<Record<KursGrubu, string>> = { ileri: "orta–ileri seviye" };
 
 const kucult = (s: string) => s.toLocaleLowerCase("tr");
 const chip = (on: boolean) =>
   `rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${on ? "border-accent bg-accent text-accent-ink" : "border-ink/10 bg-ink/[0.05] hover:bg-ink/10"}`;
 
 /** Kurs kataloğu: bütün kurslar gruplarıyla, bölüme, duruma ve ada göre süzülür */
-export default function Katalog({ kartlar, yollar }: { kartlar: KursKarti[]; yollar: YolKarti[] }) {
+export default function Katalog({ kartlar }: { kartlar: KursKarti[] }) {
   const p = useProgress();
   const [aile, setAile] = useState<KursAilesi | "">("");
   const [durum, setDurum] = useState<Durum>("");
@@ -56,9 +51,8 @@ export default function Katalog({ kartlar, yollar }: { kartlar: KursKarti[]; yol
     return SIRA.map((g) => ({ g, liste: uygun.filter((k) => k.grup === g) })).filter((x) => x.liste.length);
   }, [kartlar, aile, durum, ara, p]);
 
-  const yolGoster = !durum && !ara.trim() && (aile === "" || aile === "teori");
   // Yalnız kursu olan bölümler (arşivdeki akustik kurslar katalogda yoksa "Akustik Gitar" düğmesi de çıkmaz)
-  const aileler = AILELER.filter(([id]) => !id || kartlar.some((k) => k.aile === id) || (id === "teori" && yollar.length > 0));
+  const aileler = AILELER.filter(([id]) => !id || kartlar.some((k) => k.aile === id));
 
   return (
     <div className="space-y-8">
@@ -104,28 +98,7 @@ export default function Katalog({ kartlar, yollar }: { kartlar: KursKarti[]; yol
         </section>
       ))}
 
-      {yolGoster && yollar.length > 0 && (
-        <section id="grup-yollar" className="scroll-mt-24 space-y-3">
-          <h2 className="flex items-baseline gap-2 text-xl font-semibold">
-            Pratik Yolları <span className="text-sm font-medium text-muted">adım adım alıştırmalar</span>
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {yollar.map((y) => (
-              <Link key={y.href} href={y.href} data-renk={yolSimgesi(y.slug).renk} className="card renkli-kart yukselen group flex items-center gap-3 p-4 pt-5 hover:border-ink/15">
-                <UygulamaSimgesi simge={yolSimgesi(y.slug)} boyut={44} />
-                <span className="min-w-0 flex-1">
-                  <span className="eyebrow">{y.etiket}</span>
-                  <span className="block font-semibold">{y.ad}</span>
-                  <span className="block text-xs text-muted">{y.not}</span>
-                </span>
-                <ArrowRight size={16} className="shrink-0 text-accent opacity-0 transition group-hover:opacity-100" />
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {!gruplar.length && !yolGoster && <p className="rounded-2xl border border-dashed border-line p-6 text-sm text-muted">Bu süzgeçle eşleşen kurs yok.</p>}
+      {!gruplar.length && <p className="rounded-2xl border border-dashed border-line p-6 text-sm text-muted">Bu süzgeçle eşleşen kurs yok.</p>}
     </div>
   );
 }

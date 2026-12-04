@@ -14,7 +14,7 @@ export const GRUP_ADI: Record<KursGrubu, string> = {
   rehber: "Başlangıç Rehberleri",
   akor: "Akorlar ve Günlük Isınma",
   elektro: "Elektro Gitar Teknikleri",
-  ileri: "Orta–İleri · L3–L5",
+  ileri: "Stiller",
   ek: "Müzisyenlik",
   akustik: "Akustik Gitar Teknikleri",
   teori: "Müzik Teorisi",

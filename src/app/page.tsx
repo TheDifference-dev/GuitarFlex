@@ -1,6 +1,5 @@
-import AnaSayfa, { type RehberSarki, type SeviyeBasamagi, type TeoriYolu } from "@/components/site/AnaSayfa";
+import AnaSayfa, { type RehberSarki, type TeoriYolu } from "@/components/site/AnaSayfa";
 import { BACKINGS } from "@/content/dogaclama";
-import { LEVELS, SEVIYE } from "@/content/seviyeler";
 import { getCourses } from "@/lib/courses";
 import { kursAnahatti, kursKarti } from "@/lib/katalog";
 import { getOyun } from "@/lib/oyun-veri";
@@ -20,7 +19,6 @@ export default async function Home() {
   const elektro = aile("elektro");
   const akustik = aile("akustik");
 
-  const seviyeler: SeviyeBasamagi[] = LEVELS.map((l) => ({ level: l, ad: SEVIYE[l].ad, etut: SEVIYE[l].etut }));
   const yollar: TeoriYolu[] = (
     await Promise.all(
       YOLLAR.map(async (y): Promise<TeoriYolu | null> => {
@@ -65,7 +63,6 @@ export default async function Home() {
       izgara={izgara}
       kartlar={kartlar}
       anahatlar={courses.map(kursAnahatti)}
-      seviyeler={seviyeler}
       yollar={yollar}
       rehber={rehber}
       rehberSayisi={rehberli.length}

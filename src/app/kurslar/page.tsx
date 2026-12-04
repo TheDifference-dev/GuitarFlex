@@ -1,28 +1,20 @@
 import type { Metadata } from "next";
-import Katalog, { type YolKarti } from "@/components/site/Katalog";
+import Katalog from "@/components/site/Katalog";
 import { Bant, HapBag, MetinBag, SayfaBasi } from "@/components/site/Vitrin";
 import { getCourses } from "@/lib/courses";
-import { kursKarti } from "@/lib/katalog";
+import { GRUP_ADI, kursKarti } from "@/lib/katalog";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import UygulamaSimgesi from "@/components/site/UygulamaSimgesi";
 import { kursSimgesi, yerSimgesi } from "@/lib/simge";
-import { getYol, YOLLAR, yolSayim } from "@/lib/yollar";
 
 export const metadata: Metadata = { title: "Tüm Kurslar" };
 
-/** Kurs kataloğu: Bugün kartı, akorlar ve ısınma, elektro teknikler, ek kurslar, müzik teorisi ve pratik yolları (arşivdekiler yok) */
+/** Kurs kataloğu: Bugün kartı, akorlar ve ısınma, elektro teknikler, stiller, ek kurslar ve müzik teorisi (arşivdekiler yok;
+ *  pratik yolları 04.12.2026'dan beri yalnız Teori'de) */
 export default async function CatalogPage() {
   const courses = await getCourses();
   const kartlar = courses.map((c) => kursKarti(c));
-  const yollar = (
-    await Promise.all(
-      YOLLAR.map(async (y): Promise<YolKarti | null> => {
-        const yol = await getYol(y.slug);
-        return yol ? { slug: y.slug, href: `/teori/yol/${y.slug}`, etiket: y.etiket, ad: y.ad, not: yolSayim(yol) } : null;
-      }),
-    )
-  ).filter((y): y is YolKarti => !!y);
   const ders = kartlar.reduce((n, k) => n + k.ders, 0);
   return (
     <div data-kagit>
@@ -32,7 +24,14 @@ export default async function CatalogPage() {
         baslik="Tüm Kurslar"
         alt={`${kartlar.length} kurs, ${ders} ders. Hiçbiri kilitli değil: Bugün ekranıyla ısın, sonra istediğin tekniğe doğrudan geç.`}
       >
-        <HapBag href="/rutin">Bugün</HapBag>
+        {/* Alt başlıklar (menüdeki Kurslar sütunlarıyla aynı): Akorlar ve Günlük Isınma · Elektro Gitar Teknikleri · Stiller */}
+        <HapBag href="#grup-akor">{GRUP_ADI.akor}</HapBag>
+        <HapBag href="#grup-elektro" ikincil>
+          {GRUP_ADI.elektro}
+        </HapBag>
+        <HapBag href="#grup-ileri" ikincil>
+          {GRUP_ADI.ileri}
+        </HapBag>
         <MetinBag href="/seviye" buyuk>
           Seviye Yolu
         </MetinBag>
@@ -47,7 +46,7 @@ export default async function CatalogPage() {
           </span>
           <ArrowRight size={18} className="shrink-0 text-accent" />
         </Link>
-        <Katalog kartlar={kartlar} yollar={yollar} />
+        <Katalog kartlar={kartlar} />
       </Bant>
     </div>
   );
