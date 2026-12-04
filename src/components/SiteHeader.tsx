@@ -136,7 +136,7 @@ export const MENULER: Menu[] = [
       },
     ],
   },
-  // Rig'im kaldırıldı (04.12.2026); kod "arsiv/rig-2026-12" etiketinde, kayıtlar (gf-rig) bu bilgisayarda duruyor.
+  // Rig'im kaldırıldı (04.12.2026); son kod c6d1fa3 commit'inde, kayıtlar (gf-rig) bu bilgisayarda duruyor.
 ];
 
 /** Aynı menüde aynı sayfaya (çapası atılmış adres) giden seçenek çiftleri; boş dizi = kural sağlanıyor */
