@@ -8,6 +8,9 @@ import GeriAlBildirimi from "./defter/GeriAlBildirimi";
 /** Gezinme ve alt bilgi olmadan açılan yollar (küçük pencereler) */
 const YALIN = ["/metronom/mini"];
 
+/** Pratik ekranları: tab soldan sağa ekranı kaplasın diye sayfa kabı geniş (ders, Bugün, Tab Oynatıcı, şarkı, eşlik) */
+const GENIS = [/^\/calis\/[^/]+\/[^/]+/, /^\/rutin(\/|$)/, /^\/oynatici(\/|$)/, /^\/kutuphane\/.+/, /^\/sarkilar\/dogaclama\/.+/];
+
 /**
  * Kaydırma kuralı (bütün uygulama):
  *  • Bağlantıyla YENİ SAYFAYA geçince sayfa en üstten açılır. Next.js varsayılanı ("yeni sayfa görünüyorsa kaydırma
@@ -63,7 +66,7 @@ export default function SiteKabugu({ ust, alt, children }: { ust: ReactNode; alt
     <>
       {ust}
       {/* Sayfa kabı: bantlar (.bant) bu kabın dışına tam genişlikte taşar */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 pt-8 sm:px-6">{children}</main>
+      <main className={`mx-auto w-full flex-1 px-4 pb-20 pt-8 sm:px-6 ${GENIS.some((r) => r.test(yol)) ? "max-w-[1920px] lg:px-8" : "max-w-7xl"}`}>{children}</main>
       {alt}
       <GeriAlBildirimi />
     </>

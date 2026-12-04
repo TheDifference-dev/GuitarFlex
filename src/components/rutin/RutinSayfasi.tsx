@@ -343,9 +343,9 @@ function RutinOynatici({ bloklar, onBaska }: { bloklar: RutinBlokVerisi[]; onBas
   const rutinToplam = rutin.dakika * 60;
 
   return (
-    <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]" aria-label="Rutin oynatıcı" data-rutin-oynatici>
-      <div className="min-w-0 space-y-4">
-        <div className="card flex flex-wrap items-center gap-x-6 gap-y-3 p-4 sm:p-5">
+    <section className="min-w-0 space-y-4" aria-label="Rutin oynatıcı" data-rutin-oynatici>
+      <div className="card space-y-3 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold text-muted">
               Günün ısınması · Blok {idx + 1}/{rutin.bloklar.length} · {blok.tur}
@@ -388,51 +388,49 @@ function RutinOynatici({ bloklar, onBaska }: { bloklar: RutinBlokVerisi[]; onBas
             <p className="text-[11px] leading-snug text-muted">Zamanlayıcı tab çalarken işler; süre dolunca sıradaki blok açılır ve çalmaya başlar.</p>
           </div>
         </div>
-        {bitti && (
-          <p className="card border-ok/40 p-4 text-sm font-semibold text-ok" role="status">
-            <Check size={16} className="mr-1 inline" aria-hidden /> Isınma bitti. Sıradaki adım: seçtiğin teknikler (aşağıda).
-          </p>
-        )}
-        <TabPlayer
-          source={kaynak}
-          compact
-          guitarProgram={blok.guitarProgram}
-          devam={devam}
-          onBpmChange={(b) => (bpmRef.current = b)}
-          onPlayingChange={setCaliyor}
-        />
-      </div>
-
-      <ol className="card h-fit space-y-1 p-3" aria-label="Bloklar">
-        {rutin.bloklar.map((b, i) => (
-          <li key={b.ders}>
-            <button
-              type="button"
-              onClick={() => git(i, acik)}
-              aria-current={i === idx ? "step" : undefined}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition ${i === idx ? "bg-accent text-accent-ink" : "hover:bg-ink/[0.06]"}`}
-            >
-              <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${i === idx ? "bg-black/20" : i < idx ? "bg-ok text-ok-ink" : "bg-ink/10"}`}>
-                {i < idx ? <Check size={12} strokeWidth={3} /> : i + 1}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{b.tur}</span>
-                <span className={`block truncate text-xs ${i === idx ? "opacity-85" : "text-muted"}`}>{b.baslik}</span>
-              </span>
-              <span className={`shrink-0 text-right text-xs tabular-nums ${i === idx ? "opacity-85" : "text-muted"}`}>
-                {formatDk(b.dakika)}
-                <span className="block">{b.bpm} BPM</span>
-              </span>
-            </button>
-          </li>
-        ))}
-        <li className="flex items-center justify-between gap-2 px-3 pt-2 text-xs text-muted">
-          <span>Toplam {formatDk(rutin.dakika)} · dört farklı ısınma</span>
+        {/* Bloklar yatay şeritte: tab soldan sağa bütün genişliği kullansın */}
+        <ol className="grid grid-cols-2 gap-1.5 border-t border-ink/[0.08] pt-3 lg:grid-cols-4" aria-label="Bloklar">
+          {rutin.bloklar.map((b, i) => (
+            <li key={b.ders} className="min-w-0">
+              <button
+                type="button"
+                onClick={() => git(i, acik)}
+                aria-current={i === idx ? "step" : undefined}
+                className={`flex h-full w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${i === idx ? "bg-accent text-accent-ink" : "bg-ink/[0.03] hover:bg-ink/[0.07]"}`}
+              >
+                <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${i === idx ? "bg-black/20" : i < idx ? "bg-ok text-ok-ink" : "bg-ink/10"}`}>
+                  {i < idx ? <Check size={12} strokeWidth={3} /> : i + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{b.tur}</span>
+                  <span className={`block truncate text-xs tabular-nums ${i === idx ? "opacity-85" : "text-muted"}`}>
+                    {formatDk(b.dakika)} · {b.bpm} BPM
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+          <span>Toplam {formatDk(rutin.dakika)} · dört farklı ısınma, sırayla</span>
           <button type="button" onClick={onBaska} className="inline-flex items-center gap-1 font-semibold text-[color:var(--link)] hover:underline" data-baska-oner>
             <RotateCcw size={12} aria-hidden /> Başka öner
           </button>
-        </li>
-      </ol>
+        </p>
+      </div>
+      {bitti && (
+        <p className="card border-ok/40 p-4 text-sm font-semibold text-ok" role="status">
+          <Check size={16} className="mr-1 inline" aria-hidden /> Isınma bitti. Sıradaki adım: seçtiğin teknikler (aşağıda).
+        </p>
+      )}
+      <TabPlayer
+        source={kaynak}
+        compact
+        guitarProgram={blok.guitarProgram}
+        devam={devam}
+        onBpmChange={(b) => (bpmRef.current = b)}
+        onPlayingChange={setCaliyor}
+      />
     </section>
   );
 }
