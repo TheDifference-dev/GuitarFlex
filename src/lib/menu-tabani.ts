@@ -8,9 +8,10 @@ import { kursSimgesi, yerSimgesi, yolSimgesi } from "./simge";
  * Üst gezinme (04.12.2026, Arda: "ana başlıklardan alt başlıklara, alt başlıklardan da egzersiz olur armoni olur teori olur,
  * direkt içeriğe erişilsin; hiçbir erişilmeyen yer kalmasın, gereksiz alt başlık olmasın"; 05.12.2026: "menü çok ayrıntılı
  * olmuş" → ara yol). Üç seviye: ana başlık (Kurslar) › alt başlık (Elektro Gitar Teknikleri) › öğe (Alternate Picking).
- * Panelin solunda alt başlıklar büyük ve simgelidir; adları sayfadaki bölümlerin adıdır, başka adla bağlantı yoktur.
- * İmleç (ya da klavye odağı) bir alt başlığa gelince sağda onun öğeleri açılır: yalnız adları ve kısa bilgileri (ders,
- * eşlik sayısı); öğenin bölümleri ve dersleri kendi sayfasında ve aramada. Uzun listeler ilk 12 öğe ve "Tümü (n)".
+ * Panelin üstünde alt başlıklar yan yana, simgeli sekmeler hâlinde durur; adları sayfadaki bölümlerin adıdır, başka adla
+ * bağlantı yoktur. İmleç (ya da klavye odağı) bir sekmeye gelince altında onun öğeleri açılır, dört sütunda satır satır:
+ * yalnız adları ve kısa bilgileri (ders, eşlik sayısı); öğenin bölümleri ve dersleri kendi sayfasında ve aramada. Uzun
+ * listeler ilk 12 öğe ve "Tümü (n)".
  * Öğeler sunucuda içerikten kurulur (lib/menu-veri.ts); buradaki liste içerik okunamazsa yedektir.
  * Kural: menülerin alt başlıkları ve öğeleri arasında aynı adres iki kez geçmez. Denetim: menuDenetle().
  */

@@ -18,8 +18,10 @@ function varsayilanAlt(m: Menu, p: string): string {
   return (tam ?? oge ?? m.altlar[0]).id;
 }
 
-const BUYUK_BAG =
-  "group/alt flex items-center gap-3 rounded-md py-1 font-[family-name:var(--font-display)] text-[21px] font-semibold leading-[1.2] tracking-[0.009em] transition hover:text-white";
+// Alt başlık sekmesi: panelin üstünde yan yana (05.12.2026, Arda: "sol tarafta çıkan başlıklar da yatay olsun");
+// seçili olanın altında beyaz çizgi
+const SEKME =
+  "group/alt relative flex items-center gap-2.5 rounded-md px-3 pb-3 pt-2 font-[family-name:var(--font-display)] text-[17px] font-semibold leading-[1.2] tracking-[0.009em] transition hover:text-white after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:content-['']";
 const KUCUK_BAG = "rounded text-[12px] font-semibold leading-[1.34] text-[#e8e8ed] transition hover:text-white hover:underline hover:underline-offset-2";
 // Öğe bağlantısı en az 24 px yüksek (WCAG 2.5.8): 14 px yazı × 1,3 + 2 × 3 px
 const OGE_BAG = "inline-block rounded py-[3px] text-[14px] font-semibold leading-[1.3] text-white transition hover:underline hover:underline-offset-2";
@@ -42,8 +44,9 @@ function MenuBag({ b, className, children }: { b: Bag; className: string; childr
 }
 
 /**
- * Panelin sağı: seçili alt başlığın öğeleri, yalnız adı ve kısa bilgisi (05.12.2026, Arda: "menü çok ayrıntılı olmuş" →
- * ara yol). Öğenin bölümleri, dersleri ve eşlikleri kendi sayfasında ve aramada. 9 öğeye kadar tek, fazlası iki sütun.
+ * Sekmelerin altı: seçili alt başlığın öğeleri, yalnız adı ve kısa bilgisi (05.12.2026, Arda: "menü çok ayrıntılı olmuş" →
+ * ara yol). Öğenin bölümleri, dersleri ve eşlikleri kendi sayfasında ve aramada. Öğeler dört sütunda satır satır, soldan
+ * sağa sıralı (Arda: "sıralama dikine değil yatay olsun").
  */
 function AltIcerik({ a }: { a: AltBaslik }) {
   if (!a.items.length)
@@ -57,18 +60,18 @@ function AltIcerik({ a }: { a: AltBaslik }) {
     );
   const gorunen = a.items.slice(0, EN_COK);
   return (
-    <div className="max-w-[46rem]">
-      {a.aciklama && <p className="mb-4 text-[14px] leading-5 text-[#aeaeb2]">{a.aciklama}</p>}
-      <ul className="gap-x-12" style={{ columnCount: gorunen.length > 9 ? 2 : 1 }}>
+    <div>
+      {a.aciklama && <p className="mb-4 max-w-[46rem] text-[14px] leading-5 text-[#aeaeb2]">{a.aciklama}</p>}
+      <ul className="grid grid-cols-4 gap-x-10 gap-y-3">
         {gorunen.map((b) => (
-          <li key={b.href + b.label} className="mb-2 break-inside-avoid">
+          <li key={b.href + b.label} className="min-w-0">
             <MenuBag b={b} className={OGE_BAG} />
             {b.not && <span className={`${SOLUK} block`}>{b.not}</span>}
           </li>
         ))}
       </ul>
       {a.items.length > gorunen.length && (
-        <Link href={a.href} className={`${KUCUK_BAG} mt-2 inline-flex items-center gap-1 py-[3px] !text-[14px]`} data-tumu>
+        <Link href={a.href} className={`${KUCUK_BAG} mt-4 inline-flex items-center gap-1 py-[3px] !text-[14px]`} data-tumu>
           Tümü ({a.items.length}) <ChevronRight size={12} aria-hidden />
         </Link>
       )}
@@ -146,37 +149,47 @@ export default function SiteHeader({ icerik }: { icerik?: MenuIcerigi }) {
   );
 
   /**
-   * Panelde ok tuşları: ↑/↓ aynı bölmede (solda alt başlıklar, sağda içerik), → sağ bölmeye, ← alt başlığa geçer.
-   * Soldaki ilk alt başlıkta ↑ üst bağlantıya döner.
+   * Panelde ok tuşları. Sekmelerde (alt başlıklar) ←/→ sekmeler arasında, ↓ içeriğe, ↑ ana başlık bağlantısına ya da üst
+   * bağlantıya. İçerikte ←/→ önceki/sonraki öğe (satır satır), ↓/↑ alttaki/üstteki öğe; en üst satırda ↑ seçili sekmeye.
    */
   const panelTus = (id: string, e: ReactKeyboardEvent) => {
     const kok = panel.current[id];
-    const odak = document.activeElement as HTMLElement | null;
-    if (!kok || !odak) return;
-    const bolme = odak.closest<HTMLElement>("[data-bolme]");
-    const sol = kok.querySelector<HTMLElement>('[data-bolme="sol"]');
-    const sag = kok.querySelector<HTMLElement>('[data-bolme="sag"]');
-    const linkler = (el: HTMLElement | null) => [...(el?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? [])];
-    if (e.key === "ArrowRight" && bolme === sol) {
+    const odak = document.activeElement as HTMLAnchorElement | null;
+    if (!kok || !odak || !["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    const git = (el?: HTMLElement | null) => {
       e.preventDefault();
-      linkler(sag)[0]?.focus();
+      el?.focus();
+    };
+    const hub = kok.querySelector<HTMLAnchorElement>("a[data-ana-baslik]");
+    const sekmeler = [...kok.querySelectorAll<HTMLAnchorElement>("a[data-alt-baslik]")];
+    const secili = kok.querySelector<HTMLAnchorElement>("a[data-aktif]") ?? sekmeler[0];
+    const icerik = [...kok.querySelectorAll<HTMLAnchorElement>("[data-alt-icerik] a[href]")];
+    if (odak === hub) {
+      if (e.key === "ArrowDown") git(secili);
+      else if (e.key === "ArrowUp") git(tetik.current[id]);
       return;
     }
-    if (e.key === "ArrowLeft" && bolme === sag) {
-      e.preventDefault();
-      sol?.querySelector<HTMLAnchorElement>("[data-aktif]")?.focus();
+    const s = sekmeler.indexOf(odak);
+    if (s >= 0) {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") git(sekmeler[Math.min(sekmeler.length - 1, Math.max(0, s + (e.key === "ArrowRight" ? 1 : -1)))]);
+      else if (e.key === "Home" || e.key === "End") git(e.key === "Home" ? sekmeler[0] : sekmeler[sekmeler.length - 1]);
+      else if (e.key === "ArrowDown") git(icerik[0] ?? odak);
+      else git(hub ?? tetik.current[id]);
       return;
     }
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
-    const l = linkler(bolme ?? kok);
-    if (!l.length) return;
-    e.preventDefault();
-    const i = l.indexOf(odak as HTMLAnchorElement);
-    const n = e.key === "Home" ? 0 : e.key === "End" ? l.length - 1 : e.key === "ArrowDown" ? Math.min(l.length - 1, i + 1) : i - 1;
-    if (n < 0) {
-      if (bolme === sol) tetik.current[id]?.focus();
-      else l[0]?.focus();
-    } else l[n].focus();
+    const i = icerik.indexOf(odak);
+    if (i < 0) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") return git(icerik[Math.min(icerik.length - 1, Math.max(0, i + (e.key === "ArrowRight" ? 1 : -1)))]);
+    if (e.key === "Home" || e.key === "End") return git(e.key === "Home" ? icerik[0] : icerik[icerik.length - 1]);
+    // ↓/↑: bir alt (üst) satırda, sütunu en yakın öğe
+    const r = odak.getBoundingClientRect();
+    const asagi = e.key === "ArrowDown";
+    const ust = (l: HTMLElement) => l.getBoundingClientRect().top;
+    const adaylar = icerik.filter((l) => (asagi ? ust(l) > r.bottom - 2 : l.getBoundingClientRect().bottom < r.top + 2));
+    if (!adaylar.length) return git(asagi ? odak : secili);
+    const satir = asagi ? Math.min(...adaylar.map(ust)) : Math.max(...adaylar.map(ust));
+    const uzak = (l: HTMLElement) => Math.abs(l.getBoundingClientRect().left - r.left);
+    git(adaylar.filter((l) => Math.abs(ust(l) - satir) < 4).reduce((a, b) => (uzak(b) < uzak(a) ? b : a)));
   };
 
   /** Üst bağlantılarda: ↓ menüyü açar ve ilk alt başlığa geçer; ←/→ üst öğeler arasında gezer */
@@ -286,8 +299,8 @@ export default function SiteHeader({ icerik }: { icerik?: MenuIcerigi }) {
                       onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(null)}
                       className="mega gnav fixed inset-x-0 top-12 z-40 max-h-[calc(100dvh-3rem)] overflow-y-auto"
                     >
-                      <div className="mx-auto grid max-w-[1280px] gap-12 px-8 pb-16 pt-9" style={{ gridTemplateColumns: "minmax(0,19rem) minmax(0,1fr)" }}>
-                        <div data-bolme="sol">
+                      <div className="mx-auto max-w-[1280px] px-8 pb-14 pt-7">
+                        <div data-bolme="sekmeler" className="border-b border-white/10">
                           {hubAyri ? (
                             <Link href={m.href} className="mb-2 inline-flex items-center gap-1 rounded py-1 text-[12px] leading-4 text-[#aeaeb2] transition hover:text-white" data-ana-baslik>
                               {m.label} <ChevronRight size={11} aria-hidden />
@@ -295,7 +308,7 @@ export default function SiteHeader({ icerik }: { icerik?: MenuIcerigi }) {
                           ) : (
                             <p className="mb-2 py-1 text-[12px] leading-4 text-[#aeaeb2]">{m.label}</p>
                           )}
-                          <ul className="space-y-1.5">
+                          <ul className="-mx-3 flex flex-wrap items-end gap-x-2">
                             {m.altlar.map((a) => {
                               const secili = a.id === alt.id;
                               return (
@@ -307,23 +320,22 @@ export default function SiteHeader({ icerik }: { icerik?: MenuIcerigi }) {
                                     aria-describedby={secili ? `mega-${m.id}-icerik` : undefined}
                                     onMouseEnter={() => {
                                       altTemizle();
-                                      // Çapraz geçişte araya giren alt başlık hemen açılmasın (imleç sağa giderken)
+                                      // İmleç sekmelerin üstünden geçerken araya giren alt başlık hemen açılmasın
                                       if (!secili) altZaman.current = setTimeout(() => setAktifAlt(a.id), 140);
                                     }}
                                     onMouseLeave={altTemizle}
                                     onFocus={() => setAktifAlt(a.id)}
-                                    className={`${BUYUK_BAG} ${secili ? "text-white" : "text-[#e8e8ed]/60"}`}
+                                    className={`${SEKME} ${secili ? "text-white after:bg-white" : "text-[#e8e8ed]/60 after:bg-transparent"}`}
                                   >
-                                    <UygulamaSimgesi simge={a.simge} boyut={32} className={`shrink-0 transition ${secili ? "" : "opacity-75 group-hover/alt:opacity-100"}`} />
-                                    <span className="min-w-0">{a.baslik}</span>
-                                    <ChevronRight size={18} aria-hidden className={`ml-auto shrink-0 transition ${secili ? "opacity-80" : "opacity-0"}`} />
+                                    <UygulamaSimgesi simge={a.simge} boyut={24} className={`shrink-0 transition ${secili ? "" : "opacity-75 group-hover/alt:opacity-100"}`} />
+                                    <span className="whitespace-nowrap">{a.baslik}</span>
                                   </Link>
                                 </li>
                               );
                             })}
                           </ul>
                         </div>
-                        <div data-bolme="sag" id={`mega-${m.id}-icerik`} data-alt-icerik={alt.id} key={alt.id} className="mega-icerik min-w-0">
+                        <div data-bolme="icerik" id={`mega-${m.id}-icerik`} data-alt-icerik={alt.id} key={alt.id} className="mega-icerik mt-6 min-w-0">
                           <AltIcerik a={alt} />
                         </div>
                       </div>
