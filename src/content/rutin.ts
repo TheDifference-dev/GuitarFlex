@@ -2,8 +2,10 @@
 // şarkı parça çalışmasına devam edeceğim").
 //   1. Isınma (10 dk; Arda, 30.11.2026: "ısınmalar ısınma kütüphanesinde dursun, her gün başka bir ısınmayı önersin ya da
 //      seçtiğim tekniğe göre önersin, en az 3-4 farklı ısınma"): ISINMALAR kütüphanesinden (Kromatik Isınma kursunun 26
-//      dersi) günün dört ısınması: sol el açılışı, seçilen tekniklere uyan iki ısınma, müzikal kapanış; her biri 2,5 dk.
-//      Seçim tarihe ve tekniklere göre tohumlu (gün gün değişir); "Başka öner" kaydırır.
+//      dersi) günün dört ısınması, her bölümden biri (05.12.2026, Arda: "1. ısınmayı 1. alt başlıktan, 2. ısınmayı 2. alt
+//      başlıktan, 3. ısınmayı 3. alt başlıktan"): sol el, sağ el ve pena, legato ve ifade, müzikal kapanış; her biri 2,5 dk.
+//      Sıra güne göre karışık, bugünkü tekniklerine uyanlar önde; "Başka öner" her bölümde sıradakine geçer, bölümün hepsini
+//      dolaşır. İlk üç blok "Isınmaları seç" penceresinde 26 ısınmanın hepsinden elle seçilebilir (lib/isinma-secimi.ts).
 //   2. Teknik (20 dk): öğrencinin seçtiği teknikler (istediği kadar; uygulama teknik önermez). Her teknik tek satır: kaldığı
 //      ders ve o dersi yeni pencerede açan bağlantı (Teknik Egzersizler). 20 dk seçilen tekniklerin toplamıdır.
 //   3. Şarkı / parça: kalan sürede öğrencinin kendi eklediği bir şarkı (Songsterr'de açar, süreyi elle yazar).
@@ -119,32 +121,28 @@ function karistir<T>(xs: T[], tohum: number): T[] {
   return out;
 }
 
+/** Günün ısınmasında blokların bölümleri: 1. blok 1. bölümden (sol el), 2. blok 2. bölümden … (05.12.2026, Arda) */
+export const ISINMA_SIRASI: IsinmaGrubu[] = ["sol", "sag", "ifade", "muzikal"];
+
 /**
- * Günün ısınması (dört farklı ısınma, 10 dk; ağır bloklar — sweep, tapping, esneme — önerilmez): 1) sol el açılışı (kromatik, örümcek …), 2–3) seçilen tekniklere uyan
- * iki ısınma (teknik yoksa ya da uyan yetmezse sağ el ve ifade gruplarından), 4) müzikal kapanış (tekniğe uyan önce).
- * Aynı gün ve aynı tekniklerle hep aynı öneri; gün değişince ya da `oteleme` artınca başka ısınmalar.
+ * Günün ısınması (dört farklı ısınma, 10 dk): her blok kendi bölümünden (ISINMA_SIRASI). Bölümün sırası güne göre karışık,
+ * bugünkü tekniklerine uyanlar önde; `oteleme` ("Başka öner") her bölümde bir sonrakine geçer ve bölümün hepsini dolaşır.
+ * Ağır bloklar (sweep, tapping, esneme) öneriye girmez, ama elle seçilebilir. `elle`: 1–3. bloklara öğrencinin seçtiği
+ * ısınmalar (ders kimliği; boşsa öneri); önerilen bloklar elle seçilenleri tekrar etmez.
  */
-export function gununIsinmasi(tarih: string, teknikler: TeknikId[], oteleme = 0): RutinBlok[] {
-  const tohum = gunNumarasi(tarih) * 31 + oteleme * 7919 + teknikler.reduce((n, t) => n + t.length * 13 + t.charCodeAt(0), 0);
+export function gununIsinmasi(tarih: string, teknikler: TeknikId[], oteleme = 0, elle: (string | null | undefined)[] = []): RutinBlok[] {
+  const tohum = gunNumarasi(tarih) * 31 + teknikler.reduce((n, t) => n + t.length * 13 + t.charCodeAt(0), 0);
   const uyar = (x: Isinma) => x.teknikler.some((t) => teknikler.includes(t));
-  // Ağır bloklar (sweep, tapping, esneme) seçiciye girmez; kütüphanede açılabilir
   const hafif = ISINMALAR.filter((x) => !x.agir);
-  const secilen: Isinma[] = [];
-  const al = (aday: Isinma[]) => {
-    const x = aday.find((y) => !secilen.includes(y));
-    if (x) secilen.push(x);
-  };
-  const grup = (g: IsinmaGrubu) => karistir(hafif.filter((x) => x.grup === g), tohum + g.length);
-  al(grup("sol"));
-  const orta = karistir(hafif.filter((x) => x.grup === "sag" || x.grup === "ifade"), tohum + 1);
-  const uyan = karistir(hafif.filter((x) => x.grup !== "muzikal" && uyar(x)), tohum + 2);
-  // Seçilen her tekniğe önce birer ısınma (en çok iki), sonra kalan yer uyanlardan, sonra genel
-  for (const t of karistir(teknikler, tohum + 3)) if (secilen.length < 3) al(uyan.filter((x) => x.teknikler.includes(t)));
-  while (secilen.length < 3 && uyan.some((x) => !secilen.includes(x))) al(uyan);
-  while (secilen.length < 3) al(orta);
-  const muzikal = grup("muzikal");
-  al([...muzikal.filter(uyar), ...muzikal]);
-  return secilen.slice(0, ISINMA_BLOK).map((x) => ({ ders: x.ders, tur: x.tur, bpm: x.bpm, bpmAralik: x.bpmAralik, odak: x.odak, dakika: ISINMA_BLOK_DK }));
+  const secilen = ISINMA_SIRASI.slice(0, ISINMA_BLOK).map((_, n) => ISINMALAR.find((x) => x.ders === elle[n]));
+  const elleSecilen = new Set(secilen.filter((x) => !!x));
+  ISINMA_SIRASI.slice(0, ISINMA_BLOK).forEach((g, n) => {
+    if (secilen[n]) return;
+    const karisik = karistir(hafif.filter((x) => x.grup === g), tohum + n * 101);
+    const sira = [...karisik.filter(uyar), ...karisik.filter((x) => !uyar(x))].filter((x) => !elleSecilen.has(x));
+    secilen[n] = sira.length ? sira[oteleme % sira.length] : karisik[0];
+  });
+  return secilen.map((x) => ({ ders: x!.ders, tur: x!.tur, bpm: x!.bpm, bpmAralik: x!.bpmAralik, odak: x!.odak, dakika: ISINMA_BLOK_DK }));
 }
 
 /** Eski kural günleri (≤ 28.11.2026): o günün rutininin (A / B / C sırası) üç tekniği; yalnız görev ve seri hesabı için */

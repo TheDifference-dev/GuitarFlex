@@ -739,14 +739,37 @@ select option:checked {
     position: relative;
     display: flex;
     align-items: center;
-    /* 04.12.2026: kapak kısaldı, altındaki "Bugünkü planın" kartı açılışta ilk ekranda görünsün */
-    min-height: min(460px, 54vh);
-    padding-block: 56px;
+    /* 04.12.2026: kapak kısaldı, altındaki "Bugünkü planın" kartı açılışta ilk ekranda görünsün; 05.12.2026: alttaki geçiş
+       için alt boşluk büyüdü (yazı ve düğmeler geçişin üstünde kalır) */
+    min-height: min(480px, 56vh);
+    padding-block: 44px 150px;
     text-align: left;
+    isolation: isolate;
     background:
       linear-gradient(90deg, rgb(8 20 48 / 0.82) 0%, rgb(8 20 48 / 0.45) 38%, rgb(8 20 48 / 0) 62%),
       url("/marka/kapak-genis.jpg") 72% center / cover no-repeat,
       #0b1a3d;
+  }
+  /* 05.12.2026, Arda: "resim sayfaya geçince direkt kesiliyor, aşağı doğru kaybolarak gitsin, sayfa rengiyle karışsın ve en son
+     sayfa rengine dönsün": altta yavaşlayan bir geçişle alttaki kağıt bandın rengine (.acik-kapsam --band, her temada #efe6cf) */
+  .ana-bant.bant-kapak::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1;
+    height: 48%;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgb(239 230 207 / 0) 0%,
+      rgb(239 230 207 / 0.05) 16%,
+      rgb(239 230 207 / 0.16) 32%,
+      rgb(239 230 207 / 0.34) 48%,
+      rgb(239 230 207 / 0.58) 64%,
+      rgb(239 230 207 / 0.82) 80%,
+      rgb(239 230 207 / 0.95) 92%,
+      #efe6cf 100%
+    );
   }
   .ana-bant.bant-kapak .baslik-kahraman {
     color: #fff6dc;

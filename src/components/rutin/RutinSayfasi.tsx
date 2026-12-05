@@ -7,7 +7,8 @@ import SongsterrBag from "@/components/SongsterrBag";
 import { songsterrAdresi, songsterrBaglantisi } from "@/lib/songsterr";
 import TabPlayer, { type DevamKomutu, type TabSource } from "@/components/TabPlayer";
 import { formatClock } from "@/components/CourseView";
-import { ISINMA_GRUBU_ADI, RUTIN_KURSU, gununIsinmasi, teknik, type IsinmaGrubu, type RutinBlok, type TeknikId } from "@/content/rutin";
+import { RUTIN_KURSU, gununIsinmasi, teknik, type IsinmaGrubu, type RutinBlok, type TeknikId } from "@/content/rutin";
+import { baskaOner, useIsinmaSecimi } from "@/lib/isinma-secimi";
 import { LEVELS } from "@/content/seviyeler";
 import { lessonKey } from "@/content/courses";
 import type { Level } from "@/content/types";
@@ -23,10 +24,11 @@ import { seviyeIlerlemesi, yolDersiAdresi, yolumYaz } from "@/lib/yolum";
 import { kursSimgesi } from "@/lib/simge";
 import UygulamaSimgesi from "@/components/site/UygulamaSimgesi";
 import SeviyeSecici from "./SeviyeSecici";
+import IsinmaPenceresi from "./IsinmaPenceresi";
 
 export type RutinBlokVerisi = RutinBlok & { baslik: string; aciklama: string; tex: string; hedefDk: number; href: string; guitarProgram?: number };
 /** Isınma kütüphanesinin bir ısınması (sunucudan: ders başlığı ve tab ile) */
-export type IsinmaVerisi = Omit<RutinBlokVerisi, "dakika"> & { grup: IsinmaGrubu; teknikler: TeknikId[] };
+export type IsinmaVerisi = Omit<RutinBlokVerisi, "dakika"> & { grup: IsinmaGrubu; teknikler: TeknikId[]; agir?: true };
 /** Teknik adımının ders listesi: Teknik Egzersizler'deki tablı dersler, kurs sırasıyla */
 export type TeknikDersi = { key: string; href: string; ad: string; kod: string; sinav: boolean };
 export type RutinVerisi = {
@@ -79,12 +81,14 @@ export default function RutinSayfasi({ veri }: { veri: RutinVerisi }) {
   const teknikler = plan.teknikler;
   const gv = gorevler(gunler(p, defter).get(tarih), kural, teknikler, tarih);
   const k = kurallar(kural, tarih);
-  // Günün ısınması: kütüphaneden dört ısınma (tarih + teknikler); "Başka öner" ötelemeyi artırır
-  const [oteleme, setOteleme] = useState(0);
+  // Günün ısınması: her bölümden bir ısınma (tarih + teknikler); "Başka öner" her bölümde sıradakine geçer, ilk üç blok
+  // "Isınmaları seç" penceresinden elle seçilebilir (seçim o gün için saklanır)
+  const secim = useIsinmaSecimi(bugun);
+  const [pencere, setPencere] = useState(false);
   const isinma = useMemo(() => {
     const harita = new Map(veri.isinmalar.map((x) => [x.ders, x]));
-    return gununIsinmasi(tarih, teknikler, oteleme).map((b): RutinBlokVerisi => ({ ...harita.get(b.ders)!, ...b }));
-  }, [veri.isinmalar, tarih, teknikler, oteleme]);
+    return gununIsinmasi(tarih, teknikler, secim.oteleme, secim.elle).map((b): RutinBlokVerisi => ({ ...harita.get(b.ders)!, ...b }));
+  }, [veri.isinmalar, tarih, teknikler, secim.oteleme, secim.elle]);
 
   const teoriBugun = bugun ? (p.teori[bugun] ?? 0) : 0;
   return (
@@ -94,12 +98,13 @@ export default function RutinSayfasi({ veri }: { veri: RutinVerisi }) {
 
       <section id="isinma" className="scroll-mt-24 space-y-5" aria-labelledby="isinma-baslik">
         <AdimBasligi no={1} id="isinma-baslik" baslik="Isınma" sure={`${k.isinmaDk} dk`} tamam={gv[0].tamam}>
-          Isınma kütüphanesinden bugün için dört farklı ısınma: sol el açılışı, bugünkü derslerine uyan iki ısınma ve müzikal bir
-          kapanış. Her gün başka ısınmalar gelir. Zamanlayıcı tab çalarken işler, süre dolunca sıradaki blok açılır.
+          Isınma kütüphanesinin her bölümünden bir ısınma: sol el, sağ el ve pena, legato ve ifade, müzikal kapanış. &ldquo;Başka öner&rdquo; her
+          bölümde sıradakini getirir; &ldquo;Isınmaları seç&rdquo; ile ilk üç bloğu bütün ısınmalardan kendin seçersin. Zamanlayıcı tab çalarken
+          işler, süre dolunca sıradaki blok açılır.
         </AdimBasligi>
         {/* Isınma değişince oynatıcı ve sayaç sıfırlanır */}
-        <RutinOynatici key={isinma.map((x) => x.ders).join(" ")} bloklar={isinma} onBaska={() => setOteleme((n) => n + 1)} />
-        <IsinmaKutuphanesi isinmalar={veri.isinmalar} bugunkuler={isinma.map((x) => x.ders)} teknikler={veri.teknikler} />
+        <RutinOynatici key={isinma.map((x) => x.ders).join(" ")} bloklar={isinma} elle={secim.elle} onBaska={() => baskaOner(tarih)} onSec={() => setPencere(true)} />
+        {pencere && <IsinmaPenceresi tarih={tarih} isinmalar={veri.isinmalar} bloklar={isinma} elle={secim.elle} teknikler={veri.teknikler} onKapat={() => setPencere(false)} />}
       </section>
 
       <TeknikAdimi veri={veri} plan={plan} secili={teknikler} gorev={gv[1]} k={k} bugun={bugun} />
@@ -208,49 +213,9 @@ function AdimBasligi({ no, id, baslik, sure, tamam, children }: { no: number; id
   );
 }
 
-/** Isınma kütüphanesi: 26 ısınma, gruplara göre; bugünkü dört ısınma işaretli. Her biri kendi dersini açar. */
-function IsinmaKutuphanesi({ isinmalar, bugunkuler, teknikler }: { isinmalar: IsinmaVerisi[]; bugunkuler: string[]; teknikler: RutinVerisi["teknikler"] }) {
-  const ad = (id: TeknikId) => teknikler.find((t) => t.id === id)?.ad ?? id;
-  const gruplar = Object.keys(ISINMA_GRUBU_ADI) as IsinmaGrubu[];
-  return (
-    <details className="card group p-4 sm:p-5" data-isinma-kutuphanesi>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold">
-        <span>
-          Isınma kütüphanesi <span className="font-normal text-muted">· {isinmalar.length} ısınma, istediğini aç</span>
-        </span>
-        <ChevronRight size={18} className="shrink-0 text-muted transition group-open:rotate-90" aria-hidden />
-      </summary>
-      <div className="mt-4 grid gap-5 md:grid-cols-2">
-        {gruplar.map((g) => (
-          <div key={g}>
-            <p className="px-2 text-[13px] font-semibold text-muted">{ISINMA_GRUBU_ADI[g]}</p>
-            <ul className="mt-1">
-              {isinmalar
-                .filter((x) => x.grup === g)
-                .map((x) => (
-                  <li key={x.ders}>
-                    <Link href={x.href} className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-ink/[0.05]">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">
-                          {x.tur} <span className="font-normal text-muted">· {x.baslik}</span>
-                        </span>
-                        <span className="block truncate text-xs text-muted">{x.teknikler.length ? x.teknikler.map(ad).join(", ") : "Genel"}</span>
-                      </span>
-                      {bugunkuler.includes(x.ders) && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-ink">bugün</span>}
-                    </Link>
-                  </li>
-                ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </details>
-  );
-}
-
 const formatDk = (dk: number) => `${String(dk).replace(".", ",")} dk`;
 
-function RutinOynatici({ bloklar, onBaska }: { bloklar: RutinBlokVerisi[]; onBaska: () => void }) {
+function RutinOynatici({ bloklar, elle, onBaska, onSec }: { bloklar: RutinBlokVerisi[]; elle: (string | null)[]; onBaska: () => void; onSec: () => void }) {
   const rutin = { bloklar, dakika: bloklar.reduce((n, x) => n + x.dakika, 0) };
   const [idx, setIdx] = useState(0);
   const [kalan, setKalan] = useState(() => Math.round(rutin.bloklar[0].dakika * 60));
@@ -390,7 +355,7 @@ function RutinOynatici({ bloklar, onBaska }: { bloklar: RutinBlokVerisi[]; onBas
         {/* Bloklar yatay şeritte: tab soldan sağa bütün genişliği kullansın */}
         <ol className="grid grid-cols-2 gap-1.5 border-t border-ink/[0.08] pt-3 lg:grid-cols-4" aria-label="Bloklar">
           {rutin.bloklar.map((b, i) => (
-            <li key={b.ders} className="min-w-0">
+            <li key={`${i}-${b.ders}`} className="min-w-0">
               <button
                 type="button"
                 onClick={() => git(i, acik)}
@@ -403,7 +368,7 @@ function RutinOynatici({ bloklar, onBaska }: { bloklar: RutinBlokVerisi[]; onBas
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{b.tur}</span>
                   <span className={`block truncate text-xs tabular-nums ${i === idx ? "opacity-85" : "text-muted"}`}>
-                    {formatDk(b.dakika)} · {b.bpm} BPM
+                    {formatDk(b.dakika)} · {b.bpm} BPM{elle[i] ? " · seçtiğin" : ""}
                   </span>
                 </span>
               </button>
@@ -412,9 +377,14 @@ function RutinOynatici({ bloklar, onBaska }: { bloklar: RutinBlokVerisi[]; onBas
         </ol>
         <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
           <span>Toplam {formatDk(rutin.dakika)} · dört farklı ısınma, sırayla</span>
-          <button type="button" onClick={onBaska} className="inline-flex items-center gap-1 font-semibold text-[color:var(--link)] hover:underline" data-baska-oner>
-            <RotateCcw size={12} aria-hidden /> Başka öner
-          </button>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <button type="button" onClick={onSec} className="inline-flex min-h-6 items-center gap-1 font-semibold text-[color:var(--link)] hover:underline" data-isinma-sec-ac>
+              <ListChecks size={13} aria-hidden /> Isınmaları seç
+            </button>
+            <button type="button" onClick={onBaska} className="inline-flex min-h-6 items-center gap-1 font-semibold text-[color:var(--link)] hover:underline" data-baska-oner>
+              <RotateCcw size={12} aria-hidden /> Başka öner
+            </button>
+          </span>
         </p>
       </div>
       {bitti && (

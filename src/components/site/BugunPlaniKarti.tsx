@@ -10,6 +10,7 @@ import SeviyeSecici from "@/components/rutin/SeviyeSecici";
 import { gununEsligi, siradakiAdim, useBugunPlani } from "@/lib/bugun-plani";
 import type { BugunEsligi, BugunYolu } from "@/lib/bugun-veri";
 import { useDefter } from "@/lib/defter";
+import { useIsinmaSecimi } from "@/lib/isinma-secimi";
 import { gorevler, gunler, kurallar, type GorevKurali } from "@/lib/oyun";
 import { today, useProgress } from "@/lib/progress";
 import type { YolSirasi } from "@/lib/seviye";
@@ -42,13 +43,14 @@ export default function BugunPlaniKarti({
   const p = useProgress();
   const defter = useDefter();
   const plan = useBugunPlani(yolSirasi, bugun);
+  const secim = useIsinmaSecimi(bugun);
   if (!bugun) return <div className="min-h-[22rem]" aria-hidden />;
   if (plan.yolum.mod === "yol" && !plan.yolum.seviye) return <SeviyeSecici sira={yolSirasi} kucuk />;
 
   const kural2 = kural ?? VARSAYILAN_KURAL;
   const k = kurallar(kural2, bugun);
   const gv = gorevler(gunler(p, defter).get(bugun), kural2, plan.teknikler, bugun);
-  const isinma = gununIsinmasi(bugun, plan.teknikler).map((b) => b.tur);
+  const isinma = gununIsinmasi(bugun, plan.teknikler, secim.oteleme, secim.elle).map((b) => b.tur);
   const ders = plan.sira?.dersler[0];
   const adimlar = yollar
     .map((y) => ({ y, a: siradakiAdim(y.adimlar, (kod) => !!p.steps[`${y.slug}/${kod}`]?.passed, plan.yolum.seviye) }))
