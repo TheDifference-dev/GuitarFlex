@@ -19,8 +19,10 @@ import {
 import { DurumDugmeleri, DurumIsareti, GitarSecici, KisimSecici, SureEkle, gitarAdi } from "./Parcalar";
 import EylemDugmeleri from "./Eylemler";
 import DefterTakvim from "./DefterTakvim";
+import SarkiArsivi from "./SarkiArsivi";
+import type { SarkiOnerisi } from "@/lib/sarki-arsivi";
 
-type Gorunum = "liste" | "takvim";
+type Gorunum = "liste" | "arsiv" | "takvim";
 const tarihYaz = (t: string) => {
   const d = gunTarihi(t);
   return `${d.getDate()} ${AY_ADLARI[d.getMonth()]}`;
@@ -41,7 +43,7 @@ const FILTRELER: [FiltreDurum, string, string][] = [
  * Takvimde), takvim ve plan, gitarlar, yedek. Satıra tıklamak o egzersizi ya da şarkıyı açar. Defterde yalnız
  * kullanıcının işaretledikleri vardır (bkz. lib/defter-cekirdek.ts › isaretli).
  */
-export default function DefterSayfasi({ gunlukHedefDk }: { gunlukHedefDk: number }) {
+export default function DefterSayfasi({ gunlukHedefDk, oneriler }: { gunlukHedefDk: number; oneriler: SarkiOnerisi[] }) {
   const veri = useDefter();
   const p = useProgress();
   const [gorunum, setGorunum] = useState<Gorunum>("liste");
@@ -50,7 +52,7 @@ export default function DefterSayfasi({ gunlukHedefDk }: { gunlukHedefDk: number
   const [notAc, setNotAc] = useState(false);
   const gitarRef = useRef<HTMLDetailsElement>(null);
 
-  // Bağlantı ile açılış: #devam, #ogrendim, #liste, #takvimde, #tumu, #takvim, #plan, #gitarlar ya da bir kaydın kimliği
+  // Bağlantı ile açılış: #devam, #ogrendim, #liste, #takvimde, #tumu, #arsiv, #takvim, #plan, #gitarlar ya da bir kaydın kimliği
   useEffect(() => {
     const uygula = () => {
       const h = decodeURIComponent(window.location.hash.slice(1));
@@ -61,6 +63,9 @@ export default function DefterSayfasi({ gunlukHedefDk }: { gunlukHedefDk: number
       } else if (h === "takvimde") {
         setGorunum("liste");
         setFiltre((f) => ({ ...f, durum: "takvim" }));
+      } else if (h === "arsiv") {
+        setGorunum("arsiv");
+        requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("arsiv")?.scrollIntoView({ block: "start" })));
       } else if (h === "takvim" || h === "plan") {
         setGorunum("takvim");
         requestAnimationFrame(() => document.getElementById(h)?.scrollIntoView({ block: "start" }));
@@ -100,6 +105,9 @@ export default function DefterSayfasi({ gunlukHedefDk }: { gunlukHedefDk: number
           <button type="button" aria-pressed={gorunum === "liste"} onClick={() => setGorunum("liste")} className={segment(gorunum === "liste")}>
             Tablo
           </button>
+          <button type="button" aria-pressed={gorunum === "arsiv"} onClick={() => setGorunum("arsiv")} className={segment(gorunum === "arsiv")} data-gorunum="arsiv">
+            Şarkı arşivi
+          </button>
           <button type="button" aria-pressed={gorunum === "takvim"} onClick={() => setGorunum("takvim")} className={segment(gorunum === "takvim")}>
             Takvim ve plan
           </button>
@@ -114,7 +122,9 @@ export default function DefterSayfasi({ gunlukHedefDk }: { gunlukHedefDk: number
 
       {notAc && <NotEkle veri={veri} onKapat={() => setNotAc(false)} />}
 
-      {gorunum === "takvim" ? (
+      {gorunum === "arsiv" ? (
+        <SarkiArsivi oneriler={oneriler} />
+      ) : gorunum === "takvim" ? (
         <DefterTakvim veri={veri} ilerleme={ilerleme} varsayilanDk={gunlukHedefDk} bugun={bugun} />
       ) : (
         <section aria-label="Defter tablosu" className="space-y-4">

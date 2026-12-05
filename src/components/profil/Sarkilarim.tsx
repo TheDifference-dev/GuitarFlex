@@ -5,14 +5,15 @@ import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, CircleCheck, ExternalLink, ListPlus, Play, Plus, Repeat, X } from "lucide-react";
 import SongsterrBag from "@/components/SongsterrBag";
 import SarkiKapagi from "@/components/SarkiKapagi";
+import { PART_RENGI } from "@/components/defter/ArsivParcalari";
 import { songsterrAdresi } from "@/lib/songsterr";
 import {
-  SARKI_KISIMLARI, bilinenKisim, defterIsle, disKayit, durumAyarla, kayitAc, listedenCikar, listeTasi, listeyeEkle, songsterrKaydi, sureYaz, useDefter,
+  PART_DURUM_ADI, SARKI_KISIMLARI, bilinenKisim, defterIsle, disKayit, durumAyarla, harfAnahtari, kayitAc, listedenCikar, listeTasi, listeyeEkle, songsterrKaydi, sureYaz, useDefter,
   type DefterVeri, type Durum, type Kayit, type KayitBilgisi,
 } from "@/lib/defter";
 
-/** Şarkı önerisi (Şarkı Kütüphanesi'ndeki popüler şarkılar): ekleme formunda ad tamamlama */
-export type SarkiOnerisi = { title: string; artist: string; url: string };
+import type { SarkiOnerisi } from "@/lib/sarki-arsivi";
+export type { SarkiOnerisi };
 
 const bilgiOf = (k: Kayit): KayitBilgisi => ({ id: k.id, tur: k.tur, baslik: k.baslik, altBaslik: k.altBaslik, href: k.href });
 type Hedef = "ogrendim" | "devam" | "liste";
@@ -36,7 +37,11 @@ export default function Sarkilarim({ oneriler }: { oneriler: SarkiOnerisi[] }) {
 
       <section className="card p-5" aria-labelledby="bildigim-baslik" data-bildigim>
         <Baslik id="bildigim-baslik" renk="#30d158" simge={<CircleCheck size={15} aria-hidden />} baslik="Bildiğim şarkılar" sayi={bildigim.length}>
-          Çalabildiğin kısımları işaretle: Intro, Riff, Kıta, Nakarat, 1. Solo, 2. Solo, Outro ya da kendi kısmın.
+          Çalabildiğin kısımları işaretle: Intro, Riff, Kıta, Nakarat, 1. Solo, 2. Solo, Outro ya da kendi kısmın. Renkli tablo ve sürükle-bırak:{" "}
+          <Link href="/defter#arsiv" className="font-semibold text-[var(--link)]">
+            Çalışma Defteri › Şarkı arşivi
+          </Link>
+          .
         </Baslik>
         {bildigim.length ? (
           <ul className="mt-4 grid gap-3 lg:grid-cols-2">
@@ -176,10 +181,10 @@ function SarkiSatiri({ kayit: k, children }: { kayit: Kayit; children?: React.Re
   );
 }
 
-/** Bildiğim şarkı: kısım rozetleri (aç/kapa) ve serbest kısım ekleme */
+/** Bildiğim şarkı: kısım rozetleri (aç/kapa: yeşil biliyorum) ve serbest kısım ekleme. Şarkı Arşivi'nde başka renk verilmiş part o renkte görünür, tıklayınca yeşil olur. */
 function BildigimSarki({ kayit: k }: { kayit: Kayit }) {
   const [yeni, setYeni] = useState("");
-  const kisimlar = [...SARKI_KISIMLARI, ...k.kisimlar.filter((x) => !SARKI_KISIMLARI.includes(x))];
+  const kisimlar = [...SARKI_KISIMLARI, ...k.partlar.map((p) => p.ad).filter((x) => !SARKI_KISIMLARI.some((y) => harfAnahtari(y) === harfAnahtari(x)))];
   const ekle = () => {
     if (!yeni.trim()) return;
     defterIsle((v) => bilinenKisim(v, k.id, yeni, true));
@@ -195,15 +200,17 @@ function BildigimSarki({ kayit: k }: { kayit: Kayit }) {
       </SarkiSatiri>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5" role="group" aria-label={`${k.baslik}: bildiğim kısımlar`}>
         {kisimlar.map((x) => {
-          const acik = k.kisimlar.includes(x);
+          const acik = k.kisimlar.some((y) => harfAnahtari(y) === harfAnahtari(x));
+          const renkli = !acik ? k.partlar.find((p) => harfAnahtari(p.ad) === harfAnahtari(x)) : undefined;
           return (
             <button
               key={x}
               type="button"
               aria-pressed={acik}
               onClick={() => defterIsle((v) => bilinenKisim(v, k.id, x, !acik))}
-              className={`inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition ${acik ? "border-[#30d158] bg-[#30d158] text-[#04230c]" : "border-ink/10 bg-ink/[0.04] text-text/80 hover:bg-ink/10"}`}
-              title={acik ? `${x}: biliyorum (tıkla: kaldır)` : `${x}: biliyorum olarak işaretle`}
+              className={`inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition ${acik ? "border-[#30d158] bg-[#30d158] text-[#04230c]" : renkli ? "border-transparent" : "border-ink/10 bg-ink/[0.04] text-text/80 hover:bg-ink/10"}`}
+              style={renkli ? { background: PART_RENGI[renkli.durum].zemin, color: PART_RENGI[renkli.durum].yazi } : undefined}
+              title={acik ? `${x}: biliyorum (tıkla: kaldır)` : renkli ? `${x}: ${PART_DURUM_ADI[renkli.durum]} (tıkla: biliyorum)` : `${x}: biliyorum olarak işaretle`}
             >
               {acik && <CircleCheck size={12} aria-hidden />}
               {x}

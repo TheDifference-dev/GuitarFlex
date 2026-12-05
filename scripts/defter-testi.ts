@@ -10,6 +10,7 @@ import {
   bilinenKisim, birlestir, geriYukle, bos, disaAktar, durumAyarla, elleEkle, gitarBasina, gitarEkle, gitarSil, goc, gunToplami, gunlukToplamlar, gununOturumlari,
   gununPlanlari, haftaBasi, haftaOzeti, iceAktarMetin, isaretli, kademe, kayitAc, konumYaz, listedenCikar, listele, listeTasi, listeyeEkle, planAyarla,
   planaEkle, plandanKaldir, sureEkle, yakinPlan, yerelGun, type DefterVeri, type KayitBilgisi,
+  arsivBolumu, arsivdenCikar, arsiveTasi, partAyarla, partlariAyir, sarkilariIsle, sonrakiPartDurumu,
 } from "../src/lib/defter-cekirdek.ts";
 
 // progress.ts ve oyun.ts uygulama içinde uzantısız göreli içe aktarım kullanır ("./progress"); Node bu yolları .ts ile
@@ -22,6 +23,7 @@ register(
 );
 const { streak, today } = await import("../src/lib/progress.ts");
 const { gorevler, gunler, seri } = await import("../src/lib/oyun.ts");
+const { izgaradanBloklar, renktenDurum } = await import("../src/lib/excel-tablo.ts");
 
 let gecen = 0;
 const testler: [string, () => void][] = [];
@@ -246,7 +248,7 @@ test("goc v0 (dizi, sürümsüz): kayıtlar korunur, eski alan adları çevrilir
     "çöp",
   ];
   const v = goc(v0);
-  assert.equal(v.surum, 2);
+  assert.equal(v.surum, 3);
   assert.equal(v.kayitlar["sarki:isaretsiz"], undefined, "işaretsiz kayıt temizlenir");
   const a = v.kayitlar["egzersiz:x/1"];
   assert.equal(a.tur, "egzersiz");
@@ -398,6 +400,74 @@ test("bilinenKisim: Profil › Bildiğim şarkılar kısımları; kayıt yoksa a
   assert.deepEqual(v.kayitlar[SARKI.id].kisimlar, ["Riff", "Köprü (serbest)"]);
 });
 
+test("partlar: renk değişir, büyük/küçük harf aynı part, kisimlar yeşillerden türer; v2 kisimlar yeşil part olur", () => {
+  let v = durumAyarla(bos(), SARKI, "ogrendim", null, an("2026-11-21T10:00:00"));
+  assert.deepEqual(partAyarla(bos(), SARKI.id, "Intro", "biliyorum"), bos());
+  v = partAyarla(v, SARKI.id, "Intro", "biliyorum");
+  v = partAyarla(v, SARKI.id, "1. Solo", "zor");
+  v = partAyarla(v, SARKI.id, "intro", "calisiyorum");
+  assert.deepEqual(v.kayitlar[SARKI.id].partlar, [{ ad: "Intro", durum: "calisiyorum" }, { ad: "1. Solo", durum: "zor" }]);
+  assert.deepEqual(v.kayitlar[SARKI.id].kisimlar, []);
+  v = partAyarla(v, SARKI.id, "1. Solo", "biliyorum");
+  assert.deepEqual(v.kayitlar[SARKI.id].kisimlar, ["1. Solo"]);
+  v = partAyarla(v, SARKI.id, "INTRO", null);
+  assert.deepEqual(v.kayitlar[SARKI.id].partlar.map((p) => p.ad), ["1. Solo"]);
+  assert.equal(sonrakiPartDurumu("zor"), "biliyorum");
+  const g = goc({ surum: 2, kayitlar: { [SARKI.id]: { ...SARKI, durum: "ogrendim", kisimlar: ["Riff", "Outro"] } } });
+  assert.deepEqual(g.kayitlar[SARKI.id].partlar, [{ ad: "Riff", durum: "biliyorum" }, { ad: "Outro", durum: "biliyorum" }]);
+  assert.deepEqual(goc(JSON.parse(disaAktar(v))).kayitlar[SARKI.id].partlar, v.kayitlar[SARKI.id].partlar);
+});
+
+test("arsiveTasi: Öğreniyorum / Öğrendim durum, Arşiv Çalışma listem; çıkarınca kayıt gider", () => {
+  let v = arsiveTasi(bos(), SARKI, "arsiv");
+  assert.equal(arsivBolumu(v, v.kayitlar[SARKI.id]), "arsiv");
+  assert.deepEqual(v.liste, [SARKI.id]);
+  v = arsiveTasi(v, SARKI, "devam");
+  assert.equal(arsivBolumu(v, v.kayitlar[SARKI.id]), "devam");
+  assert.deepEqual(v.liste, []);
+  v = arsiveTasi(v, SARKI, "ogrendim");
+  assert.equal(v.kayitlar[SARKI.id].durum, "ogrendim");
+  v = arsiveTasi(v, SARKI, "arsiv");
+  assert.equal(v.kayitlar[SARKI.id].durum, null);
+  assert.deepEqual(v.liste, [SARKI.id]);
+  assert.equal(arsivdenCikar(v, SARKI).kayitlar[SARKI.id], undefined);
+});
+
+test("partlariAyir: Excel'deki yazımlar düzenli parta döner", () => {
+  assert.deepEqual(partlariAyir("1.solo/2. solo"), ["1. Solo", "2. Solo"]);
+  assert.deepEqual(partlariAyir("intro solo"), ["Intro", "Solo"]);
+  assert.deepEqual(partlariAyir("Intro/Intro"), ["Intro"]);
+  assert.deepEqual(partlariAyir("ıntro/solo"), ["Intro", "Solo"]);
+  assert.deepEqual(partlariAyir("part3-2.solo"), ["Part3", "2. Solo"]);
+  assert.deepEqual(partlariAyir("Riffs"), ["Riff"]);
+  assert.deepEqual(partlariAyir("last solo"), ["Last solo"]);
+  assert.deepEqual(partlariAyir(""), []);
+});
+
+test("Excel: bloklar başlıktan, bölüm blok adından, renk partlara; aynı şarkı birleşir", () => {
+  const h = (metin: string, renk: string | null = null) => ({ metin, renk });
+  const iz = [
+    [h(""), h("BİLİNEN"), h(""), h(""), h(""), h("ARŞİV")],
+    [h(""), h("ŞARKI"), h("GRUP"), h("PART"), h(""), h("ŞARKI"), h("GRUP"), h("PART")],
+    [h(""), h("Enter Sandman", "FF00B050"), h("Metallica", "FF00B050"), h("Intro/1.solo", "FFFF0000"), h(""), h("Paranoid"), h("Black Sabbath"), h("Solo")],
+    [h(""), h("Fade to Black", "FFFFC000"), h("Metallica", "FFFFC000"), h(""), h(""), h("Enter Sandman", "FFFFC000"), h("Metallica"), h("Riff", "FFFFC000")],
+  ];
+  const b = izgaradanBloklar(iz, "devam");
+  assert.deepEqual(b.map((x) => [x.ad, x.bolum, x.sarkilar.length]), [["BİLİNEN", "ogrendim", 2], ["ARŞİV", "arsiv", 2]]);
+  assert.deepEqual(b[0].sarkilar[0].partlar, [{ ad: "Intro", durum: "zor" }, { ad: "1. Solo", durum: "zor" }]);
+  assert.deepEqual(b[0].sarkilar[1].partlar, [{ ad: "Tamamı", durum: "calisiyorum" }]);
+  assert.deepEqual(b[1].sarkilar[0].partlar, [{ ad: "Solo", durum: "sirada" }]);
+  assert.deepEqual(["00B050", "92D050", "FFC000", "FFFF00", "FF0000", "FFFFFF", "7030A0", "C6EFCE"].map(renktenDurum), ["biliyorum", "biliyorum", "calisiyorum", "sirada", "zor", null, null, "biliyorum"]);
+  // Başlıksız yapıştırma: şarkı, grup, part
+  assert.deepEqual(izgaradanBloklar([[h("One"), h("Metallica"), h("Solo")]], "devam")[0].sarkilar[0], { baslik: "One", sanatci: "Metallica", partlar: [{ ad: "Solo", durum: "calisiyorum" }] });
+  const bilgi = (baslik: string, sanatci: string): KayitBilgisi => ({ id: `sarki:songsterr/${sanatci}|${baslik}`, tur: "sarki", baslik, altBaslik: sanatci, href: "" });
+  const v = sarkilariIsle(bos(), b.flatMap((x) => x.sarkilar.map((s) => ({ bilgi: bilgi(s.baslik, s.sanatci), bolum: x.bolum, partlar: s.partlar }))));
+  const es = v.kayitlar["sarki:songsterr/Metallica|Enter Sandman"];
+  assert.equal(es.durum, "ogrendim");
+  assert.deepEqual(es.partlar.map((p) => `${p.ad}:${p.durum}`), ["Intro:zor", "1. Solo:zor", "Riff:calisiyorum"]);
+  assert.deepEqual(v.liste, ["sarki:songsterr/Black Sabbath|Paranoid"]);
+});
+
 test("göç v1 → v2: işaretsiz otomatik kayıtlar temizlenir, işaretliler, serbest notlar ve notlu kayıtlar kalır", () => {
   const v1 = {
     surum: 1,
@@ -411,7 +481,7 @@ test("göç v1 → v2: işaretsiz otomatik kayıtlar temizlenir, işaretliler, s
     gitarlar: [],
   };
   const v = goc(v1);
-  assert.equal(v.surum, 2);
+  assert.equal(v.surum, 3);
   assert.deepEqual(Object.keys(v.kayitlar).sort(), ["egzersiz:sweep/2.1", "sarki:kutuphane/x", "serbest:abc"]);
   assert.deepEqual(v.liste, []);
   assert.deepEqual(v.kayitlar["egzersiz:sweep/2.1"].planli, []);

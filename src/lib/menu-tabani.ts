@@ -191,6 +191,7 @@ export const MENU_TABANI: Menu[] = [
           { href: "/defter#ogrendim", label: "Öğrendim" },
           { href: "/defter#liste", label: "Listem" },
           { href: "/defter#takvimde", label: "Takvimde" },
+          { href: "/defter#arsiv", label: "Şarkı arşivi" },
           { href: "/defter#takvim", label: "Takvim ve plan" },
           { href: "/defter#gitarlar", label: "Gitarlarım" },
         ],

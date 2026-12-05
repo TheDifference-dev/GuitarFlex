@@ -19,7 +19,7 @@
 // Tarihler: gün anahtarları bilgisayarın YEREL saatine göre (YYYY-AA-GG) üretilir; toISOString (UTC) gün anahtarı
 // için kullanılmaz, yoksa İstanbul'da gece 00:00–03:00 arası çalışma bir önceki güne yazılırdı.
 
-export const DEFTER_SURUM = 2;
+export const DEFTER_SURUM = 3;
 
 export type Tur = "egzersiz" | "sarki" | "serbest";
 export type Durum = "devam" | "ogrendim";
@@ -30,6 +30,23 @@ export const TUR_ADI: Record<Tur, string> = { egzersiz: "Egzersiz", sarki: "Şar
 export const DURUM_ADI: Record<Durum, string> = { devam: "Öğreniyorum", ogrendim: "Öğrendim" };
 /** Profil › Bildiğim şarkılar: şarkının bilinen kısımları (serbest kısım da eklenebilir) */
 export const SARKI_KISIMLARI = ["Intro", "Riff", "Kıta", "Nakarat", "1. Solo", "2. Solo", "Outro"];
+
+/**
+ * Part (şarkının kısmı) durumu, Arda'nın Excel'indeki renkler (05.12.2026): yeşil biliyorum, turuncu çalışıyorum,
+ * sarı sırada (öğreneceğim), kırmızı zor / henüz değil. Renksiz part yoktur: yeni part bulunduğu bölüme göre
+ * başlar (bkz. bolumunPartDurumu).
+ */
+export type PartDurum = "biliyorum" | "calisiyorum" | "sirada" | "zor";
+export const PART_DURUMLARI: PartDurum[] = ["biliyorum", "calisiyorum", "sirada", "zor"];
+export const PART_DURUM_ADI: Record<PartDurum, string> = { biliyorum: "Biliyorum", calisiyorum: "Çalışıyorum", sirada: "Sırada", zor: "Zor / henüz değil" };
+export type Part = { ad: string; durum: PartDurum };
+/** Parçasız renk (Excel'de part yazılmamış ama satır boyanmış): şarkının tamamı */
+export const TAMAMI = "Tamamı";
+
+/** Şarkı Arşivi bölümleri: Öğreniyorum (durum devam), Öğrendim (durum ogrendim), Arşiv (Çalışma listem) */
+export type ArsivBolumu = "devam" | "ogrendim" | "arsiv";
+export const ARSIV_BOLUMLERI: ArsivBolumu[] = ["devam", "ogrendim", "arsiv"];
+export const ARSIV_BOLUMU_ADI: Record<ArsivBolumu, string> = { devam: "Öğreniyorum", ogrendim: "Öğrendim", arsiv: "Arşiv" };
 
 export type Gitar = { id: string; ad: string; tur?: GitarTuru };
 
@@ -81,8 +98,10 @@ export type Kayit = {
   acildi?: string;
   /** "Takvime al": planlanan günler (YYYY-AA-GG, sıralı, tekrarsız) */
   planli: string[];
-  /** Bildiği kısımlar (Profil › Bildiğim şarkılar: Intro, Riff, 1. Solo …) */
+  /** Bildiği kısımlar: partlar'daki yeşiller (Profil › Bildiğim şarkılar; v2 uygulaması bunu okur) */
   kisimlar: string[];
+  /** Partlar ve renkleri (Şarkı Arşivi: Intro yeşil, 1. Solo kırmızı …), sıralı, ada göre tekrarsız */
+  partlar: Part[];
 };
 
 export type HaftalikPlan = {
@@ -202,8 +221,12 @@ function kayitNormalize(x: unknown, idYedek: string): Kayit | null {
     guncellendi: metin(x.guncellendi, simdi),
     olusturuldu: metin(x.olusturuldu, metin(x.guncellendi, simdi)),
     planli: metinListesi(x.planli).filter(gunMu).sort(),
-    kisimlar: metinListesi(x.kisimlar).map((s) => s.slice(0, 40)),
+    kisimlar: [],
+    partlar: partListesi(x.partlar),
   };
+  // v2'nin bildiği kısımları (ya da eski uygulamanın sonradan eklediği) yeşil part olur
+  for (const ad of metinListesi(x.kisimlar).map((s) => s.slice(0, 40))) if (!k.partlar.some((p) => ayniAd(p.ad, ad))) k.partlar.push({ ad, durum: "biliyorum" });
+  k.kisimlar = bilinenler(k.partlar);
   // v0'da oturumsuz yalnız toplam süre tutulmuş olabilir: süre kaybolmasın, tek oturuma dönüşür
   const eskiToplam = pozitif(x.toplamSure);
   if (!oturumlar.length && eskiToplam > 0) {
@@ -212,6 +235,20 @@ function kayitNormalize(x: unknown, idYedek: string): Kayit | null {
   }
   if (typeof x.acildi === "string") k.acildi = x.acildi;
   return k;
+}
+
+/** Karşılaştırma anahtarı: küçük harf, ı/i ayrımı yok ("INTRO", "Intro", "ıntro", "intro" aynı; Türkçe'de "I" → "ı") */
+export const harfAnahtari = (s: string) => s.toLocaleLowerCase("tr").replace(/ı/g, "i");
+const ayniAd = (a: string, b: string) => harfAnahtari(a) === harfAnahtari(b);
+const bilinenler = (p: Part[]) => p.filter((x) => x.durum === "biliyorum").map((x) => x.ad);
+function partListesi(x: unknown): Part[] {
+  const l: Part[] = [];
+  for (const p of Array.isArray(x) ? x : []) {
+    if (!nesne(p) || typeof p.ad !== "string" || !PART_DURUMLARI.includes(p.durum as PartDurum)) continue;
+    const ad = p.ad.trim().slice(0, 40);
+    if (ad && !l.some((y) => ayniAd(y.ad, ad))) l.push({ ad, durum: p.durum as PartDurum });
+  }
+  return l;
 }
 
 const metinListesi = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).filter((s): s is string => typeof s === "string" && !!s.trim()).map((s) => s.trim()))];
@@ -223,6 +260,7 @@ const metinListesi = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).fil
  *  • v0 (sürümsüz nesne) → {kayitlar: dizi | nesne, gitarlar: [ad | {ad}]}
  *  • v1                  → alanlar doğrulanır, toplam süre oturumlardan yeniden hesaplanır
  *  • v2                  → v1 + planlı tarihler, bilinen kısımlar ve Çalışma listem
+ *  • v3                  → v2 + renkli partlar (bilinen kısımlar yeşil part olur; kisimlar yeşillerden türetilir)
  *  • daha yeni sürüm     → bilinen alanlar okunur (eski uygulama yeni yedeği açabilsin)
  * v2'den eski verilerde İŞARETSİZ kayıtlar (v1'in otomatik açtığı, durumu, planı, listesi ve notu olmayan
  * egzersiz/şarkı kayıtları) temizlenir: defter yalnız kullanıcının işaretlediklerini tutar (bkz. isaretli). v2'de
@@ -270,7 +308,7 @@ export function goc(ham: unknown): DefterVeri {
 
 function yeniKayit(b: KayitBilgisi, simdi: Date): Kayit {
   const t = simdi.toISOString();
-  return { ...b, kisim: null, konum: null, tempo: null, hiz: null, aralik: null, gitar: null, durum: null, not: "", toplamSure: 0, oturumlar: [], guncellendi: t, olusturuldu: t, planli: [], kisimlar: [] };
+  return { ...b, kisim: null, konum: null, tempo: null, hiz: null, aralik: null, gitar: null, durum: null, not: "", toplamSure: 0, oturumlar: [], guncellendi: t, olusturuldu: t, planli: [], kisimlar: [], partlar: [] };
 }
 
 /** Kayıt kullanıcı tarafından işaretlenmiş mi: durum, planlı gün, Çalışma listem ya da serbest not */
@@ -418,13 +456,104 @@ export function listeTasi(v: DefterVeri, id: string, hedef: number): DefterVeri 
   liste.splice(j, 0, id);
   return { ...v, liste };
 }
-/** Profil › Bildiğim şarkılar: bilinen kısmı aç/kapa (kayıt yoksa açılmaz) */
+/** Profil › Bildiğim şarkılar: bilinen kısmı aç (yeşil part) / kapa (part kalkar); kayıt yoksa açılmaz */
 export function bilinenKisim(v: DefterVeri, id: string, kisim: string, acik: boolean, simdi = new Date()): DefterVeri {
   const k = v.kayitlar[id];
-  const ad = kisim.trim().slice(0, 40);
-  if (!k || !ad || k.kisimlar.includes(ad) === acik) return v;
-  const kisimlar = acik ? [...k.kisimlar, ad] : k.kisimlar.filter((x) => x !== ad);
-  return { ...v, kayitlar: { ...v.kayitlar, [id]: { ...k, kisimlar, guncellendi: simdi.toISOString() } } };
+  if (!k || acik === k.kisimlar.some((x) => ayniAd(x, kisim.trim()))) return v;
+  return partAyarla(v, id, kisim, acik ? "biliyorum" : null, simdi);
+}
+
+/* ───────────── Şarkı Arşivi: partlar ve bölümler ───────────── */
+
+/** Partı ekler ya da rengini değiştirir; durum null ise kaldırır (ad büyük/küçük harf duyarsız). Kayıt yoksa açılmaz. */
+export function partAyarla(v: DefterVeri, id: string, ad: string, durum: PartDurum | null, simdi = new Date()): DefterVeri {
+  const k = v.kayitlar[id];
+  const temiz = ad.trim().replace(/\s+/g, " ").slice(0, 40);
+  if (!k || !temiz) return v;
+  const i = k.partlar.findIndex((p) => ayniAd(p.ad, temiz));
+  if (durum === null ? i < 0 : i >= 0 && k.partlar[i].durum === durum) return v;
+  const partlar = durum === null ? k.partlar.filter((_, j) => j !== i) : i >= 0 ? k.partlar.map((p, j) => (j === i ? { ...p, durum } : p)) : [...k.partlar, { ad: temiz, durum }];
+  return { ...v, kayitlar: { ...v.kayitlar, [id]: { ...k, partlar, kisimlar: bilinenler(partlar), guncellendi: simdi.toISOString() } } };
+}
+/** Part rengini sıradakine çevirir: yeşil → turuncu → sarı → kırmızı → yeşil */
+export const sonrakiPartDurumu = (d: PartDurum) => PART_DURUMLARI[(PART_DURUMLARI.indexOf(d) + 1) % PART_DURUMLARI.length];
+/** Yeni partın rengi bulunduğu bölümden: Öğrendim yeşil, Öğreniyorum turuncu, Arşiv sarı */
+export const bolumunPartDurumu = (b: ArsivBolumu | null): PartDurum => (b === "ogrendim" ? "biliyorum" : b === "arsiv" ? "sirada" : "calisiyorum");
+
+/** Şarkının arşivdeki bölümü: durum (Öğreniyorum / Öğrendim), yoksa Çalışma listem'deyse Arşiv */
+export const arsivBolumu = (v: DefterVeri, k: Kayit): ArsivBolumu | null => k.durum ?? (v.liste.includes(k.id) ? "arsiv" : null);
+
+/** Şarkıyı bir bölüme taşır (kayıt yoksa açılır): Arşiv'e giden Çalışma listem'in sonuna eklenir, durumu kalkar; Öğreniyorum / Öğrendim'e giden listeden çıkar */
+export function arsiveTasi(v: DefterVeri, b: KayitBilgisi, hedef: ArsivBolumu, simdi = new Date()): DefterVeri {
+  if (hedef === "arsiv") return durumAyarla(listeyeEkle(v, b, simdi), b, null, undefined, simdi);
+  const k = v.kayitlar[b.id];
+  const ara = k && k.durum === hedef ? v : durumAyarla(v, b, hedef, undefined, simdi);
+  return listedenCikar(ara, b.id);
+}
+/** Şarkıyı arşivden çıkarır (Öğreniyorum, Öğrendim ve Arşiv); planı ya da notu yoksa defterden de çıkar */
+export const arsivdenCikar = (v: DefterVeri, b: KayitBilgisi) => listedenCikar(durumAyarla(v, b, null), b.id);
+
+const PART_ADLARI: [RegExp, string][] = [
+  [/^(intro|ıntro|giriş|giris)$/, "Intro"],
+  [/^riff(s|ler)?$/, "Riff"],
+  [/^(kıta|kita|verse)$/, "Kıta"],
+  [/^(nakarat|chorus)$/, "Nakarat"],
+  [/^solo$/, "Solo"],
+  [/^outro$/, "Outro"],
+  [/^(rhythm|rhytm|rhtym|ritim)$/, "Ritim"],
+  [/^(arpej|arpeggio)$/, "Arpej"],
+  [/^(köprü|kopru|bridge)$/, "Köprü"],
+  [/^(tamamı|tamami|hepsi)$/, TAMAMI],
+];
+/** Yazılan part adını düzene sokar: "1.solo" → "1. Solo", "ıntro" → "Intro", "riffs" → "Riff"; bilinmeyen ad büyük harfle başlar */
+export function partAdi(s: string): string {
+  const t = s.trim().replace(/\s+/g, " ").slice(0, 40);
+  const a = harfAnahtari(t).replace(/[\s.]/g, "");
+  const no = a.match(/^(\d)solo$/);
+  if (no) return `${no[1]}. Solo`;
+  for (const [r, ad] of PART_ADLARI) if (r.test(a)) return ad;
+  return t.charAt(0).toLocaleUpperCase("tr") + t.slice(1);
+}
+const bilinenPart = (s: string) => PART_ADLARI.some(([r]) => r.test(harfAnahtari(s).replace(/[\s.]/g, ""))) || /^\d\.?solo$/i.test(s.replace(/\s/g, ""));
+/** Part hücresini ayırır: "Intro/Solo", "1.solo/2. solo", "intro solo", "part3-2.solo" → ayrı partlar (tekrarsız, düzenli adla) */
+export function partlariAyir(metinIc: string): string[] {
+  const l: string[] = [];
+  for (const parca of metinIc.split(/[\/,;+|&]|-/)) {
+    const t = parca.trim();
+    if (!t) continue;
+    const kelimeler = t.split(/\s+/);
+    for (const x of kelimeler.length > 1 && kelimeler.every(bilinenPart) ? kelimeler : [t]) {
+      const ad = partAdi(x);
+      if (ad && !l.some((y) => ayniAd(y, ad))) l.push(ad);
+    }
+  }
+  return l;
+}
+
+/** Excel'den alınan şarkı: kayıt bilgisi, bölüm ve partlar */
+export type AlinanSarki = { bilgi: KayitBilgisi; bolum: ArsivBolumu; partlar: Part[] };
+/**
+ * Excel'den (dosya ya da yapıştırma) gelen şarkıları arşive işler. Aynı şarkı birden çok kez gelirse (Excel'de hem
+ * BİLİNEN hem ARŞİV) tek kayıt olur: bölümü Öğrendim > Öğreniyorum > Arşiv önceliğiyle seçilir, partları birleşir.
+ * Defterde zaten olan şarkının bölümü değişir, partlarına yenileri eklenir, aynı adlı partın rengi Excel'deki olur.
+ */
+export function sarkilariIsle(v: DefterVeri, sarkilar: AlinanSarki[], simdi = new Date()): DefterVeri {
+  const oncelik = (b: ArsivBolumu) => (["ogrendim", "devam", "arsiv"] as ArsivBolumu[]).indexOf(b);
+  const tek = new Map<string, AlinanSarki>();
+  for (const s of sarkilar) {
+    const o = tek.get(s.bilgi.id);
+    if (!o) tek.set(s.bilgi.id, { ...s, partlar: [...s.partlar] });
+    else {
+      if (oncelik(s.bolum) < oncelik(o.bolum)) o.bolum = s.bolum;
+      for (const p of s.partlar) if (!o.partlar.some((x) => ayniAd(x.ad, p.ad))) o.partlar.push(p);
+    }
+  }
+  let veri = v;
+  for (const s of tek.values()) {
+    veri = arsiveTasi(veri, s.bilgi, s.bolum, simdi);
+    for (const p of s.partlar) veri = partAyarla(veri, s.bilgi.id, p.ad, p.durum, simdi);
+  }
+  return veri;
 }
 
 export type KayitYamasi = Partial<Pick<Kayit, "not" | "gitar" | "kisim" | "baslik" | "altBaslik" | "durum">>;
