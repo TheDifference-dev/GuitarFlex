@@ -11,19 +11,21 @@ import Arama from "./Arama";
 import { menuleriKur, sayfaYolu } from "@/lib/menu-tabani";
 import type { AltBaslik, Bag, Menu, MenuIcerigi } from "@/lib/menu-tipleri";
 
-/** Şu anki sayfaya en uygun alt başlık: kendisi ya da öğelerinden/içeriğinden biri bu sayfaysa o, değilse ilki */
+/** Şu anki sayfaya en uygun alt başlık: kendisi ya da öğelerinden biri (ya da onun alt sayfası) bu sayfaysa o, değilse ilki */
 function varsayilanAlt(m: Menu, p: string): string {
-  const icindeMi = (b: Bag): boolean => sayfaYolu(b.href) === p || (!!b.ic && b.ic.some((g) => g.items.some(icindeMi)));
   const tam = m.altlar.find((a) => !a.href.includes("#") && sayfaYolu(a.href) === p);
-  const oge = m.altlar.find((a) => a.items.some((b) => icindeMi(b) || (sayfaYolu(b.href) !== "/" && p.startsWith(sayfaYolu(b.href) + "/"))));
+  const oge = m.altlar.find((a) => a.items.some((b) => sayfaYolu(b.href) === p || (sayfaYolu(b.href) !== "/" && p.startsWith(sayfaYolu(b.href) + "/"))));
   return (tam ?? oge ?? m.altlar[0]).id;
 }
 
 const BUYUK_BAG =
   "group/alt flex items-center gap-3 rounded-md py-1 font-[family-name:var(--font-display)] text-[21px] font-semibold leading-[1.2] tracking-[0.009em] transition hover:text-white";
 const KUCUK_BAG = "rounded text-[12px] font-semibold leading-[1.34] text-[#e8e8ed] transition hover:text-white hover:underline hover:underline-offset-2";
-const OGE_BAG = "rounded text-[14px] font-semibold leading-[1.3] text-white transition hover:underline hover:underline-offset-2";
-const SOLUK = "text-[11px] font-medium text-[#aeaeb2]";
+// Öğe bağlantısı en az 24 px yüksek (WCAG 2.5.8): 14 px yazı × 1,3 + 2 × 3 px
+const OGE_BAG = "inline-block rounded py-[3px] text-[14px] font-semibold leading-[1.3] text-white transition hover:underline hover:underline-offset-2";
+const SOLUK = "text-[12px] font-medium leading-4 text-[#aeaeb2]";
+/** Uzun listede panelde görünen en çok öğe; tümü alt başlığın sayfasında ("Tümü (n)") */
+const EN_COK = 12;
 
 /** Menüdeki tek bağlantı: Songsterr bağlantısı uygulama içi pencerede açılır */
 function MenuBag({ b, className, children }: { b: Bag; className: string; children?: React.ReactNode }) {
@@ -39,65 +41,37 @@ function MenuBag({ b, className, children }: { b: Bag; className: string; childr
   );
 }
 
-/** Panelin sağı: seçili alt başlığın öğeleri ve her öğenin doğrudan içeriği */
+/**
+ * Panelin sağı: seçili alt başlığın öğeleri, yalnız adı ve kısa bilgisi (05.12.2026, Arda: "menü çok ayrıntılı olmuş" →
+ * ara yol). Öğenin bölümleri, dersleri ve eşlikleri kendi sayfasında ve aramada. 9 öğeye kadar tek, fazlası iki sütun.
+ */
 function AltIcerik({ a }: { a: AltBaslik }) {
   if (!a.items.length)
     return (
       <div className="max-w-md">
         <p className="text-[15px] leading-6 text-[#d1d1d6]">{a.aciklama}</p>
-        <Link href={a.href} className={`${KUCUK_BAG} mt-3 inline-flex items-center gap-1 !text-[14px]`}>
+        <Link href={a.href} className={`${KUCUK_BAG} mt-3 inline-flex items-center gap-1 py-[3px] !text-[14px]`}>
           {a.baslik} sayfasını aç <ChevronRight size={12} aria-hidden />
         </Link>
       </div>
     );
-  const icli = a.items.some((b) => b.ic?.length);
-  if (!icli) {
-    // Düz liste: kısa listeler tek sütun, uzunlar en çok dört sütuna bölünür
-    const sutun = Math.min(4, Math.ceil(a.items.length / 9));
-    return (
-      <div>
-        {a.aciklama && <p className="mb-4 max-w-xl text-[13px] leading-5 text-[#aeaeb2]">{a.aciklama}</p>}
-        <ul className="gap-x-10" style={{ columnCount: sutun }}>
-          {a.items.map((b) => (
-            <li key={b.href + b.label} className="mb-2.5 break-inside-avoid">
-              <MenuBag b={b} className={`${OGE_BAG} !text-[13px]`} />
-              {b.not && <span className={`${SOLUK} block`}>{b.not}</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
-  }
-  const n = a.items.length;
-  const sutun = n <= 6 ? n : n === 9 ? 3 : 4;
+  const gorunen = a.items.slice(0, EN_COK);
   return (
-    <div className="grid gap-x-8 gap-y-7" style={{ gridTemplateColumns: `repeat(${sutun},minmax(0,1fr))` }}>
-      {a.items.map((b) => (
-        <div key={b.href + b.label} className="min-w-0" data-menu-ogesi>
-          <MenuBag b={b} className={OGE_BAG} />
-          {b.not && <span className={`${SOLUK} block`}>{b.not}</span>}
-          {b.ic?.map((g, i) => (
-            <div key={g.baslik ?? i} className="mt-2.5">
-              {g.baslik &&
-                (g.href ? (
-                  <Link href={g.href} className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#aeaeb2] hover:text-white">
-                    {g.baslik}
-                  </Link>
-                ) : (
-                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#aeaeb2]">{g.baslik}</p>
-                ))}
-              <ul className="space-y-1">
-                {g.items.map((x) => (
-                  <li key={x.href + x.label} className="leading-tight">
-                    <MenuBag b={x} className={`${KUCUK_BAG} font-medium !text-[#d1d1d6] hover:!text-white`} />
-                    {x.not && <span className="ml-1.5 whitespace-nowrap text-[10.5px] text-[#8e8e93]">{x.not}</span>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      ))}
+    <div className="max-w-[46rem]">
+      {a.aciklama && <p className="mb-4 text-[14px] leading-5 text-[#aeaeb2]">{a.aciklama}</p>}
+      <ul className="gap-x-12" style={{ columnCount: gorunen.length > 9 ? 2 : 1 }}>
+        {gorunen.map((b) => (
+          <li key={b.href + b.label} className="mb-2 break-inside-avoid">
+            <MenuBag b={b} className={OGE_BAG} />
+            {b.not && <span className={`${SOLUK} block`}>{b.not}</span>}
+          </li>
+        ))}
+      </ul>
+      {a.items.length > gorunen.length && (
+        <Link href={a.href} className={`${KUCUK_BAG} mt-2 inline-flex items-center gap-1 py-[3px] !text-[14px]`} data-tumu>
+          Tümü ({a.items.length}) <ChevronRight size={12} aria-hidden />
+        </Link>
+      )}
     </div>
   );
 }
@@ -315,11 +289,11 @@ export default function SiteHeader({ icerik }: { icerik?: MenuIcerigi }) {
                       <div className="mx-auto grid max-w-[1280px] gap-12 px-8 pb-16 pt-9" style={{ gridTemplateColumns: "minmax(0,19rem) minmax(0,1fr)" }}>
                         <div data-bolme="sol">
                           {hubAyri ? (
-                            <Link href={m.href} className="mb-3 inline-flex items-center gap-1 rounded text-[12px] leading-4 text-[#aeaeb2] transition hover:text-white" data-ana-baslik>
+                            <Link href={m.href} className="mb-2 inline-flex items-center gap-1 rounded py-1 text-[12px] leading-4 text-[#aeaeb2] transition hover:text-white" data-ana-baslik>
                               {m.label} <ChevronRight size={11} aria-hidden />
                             </Link>
                           ) : (
-                            <p className="mb-3 text-[12px] leading-4 text-[#aeaeb2]">{m.label}</p>
+                            <p className="mb-2 py-1 text-[12px] leading-4 text-[#aeaeb2]">{m.label}</p>
                           )}
                           <ul className="space-y-1.5">
                             {m.altlar.map((a) => {
@@ -415,7 +389,7 @@ export default function SiteHeader({ icerik }: { icerik?: MenuIcerigi }) {
                   </summary>
                   <div className="space-y-1 pb-4">
                     {!m.altlar.some((a) => a.href === m.href) && (
-                      <Link href={m.href} className="block py-1.5 text-[13px] font-medium text-white/60">
+                      <Link href={m.href} className="block py-3 text-[14px] font-medium leading-5 text-white/65">
                         {m.label} sayfası ›
                       </Link>
                     )}
@@ -428,15 +402,20 @@ export default function SiteHeader({ icerik }: { icerik?: MenuIcerigi }) {
                             <ChevronDown size={18} aria-hidden className="text-white/60 transition group-open/alt:rotate-180" />
                           </summary>
                           <div className="mb-2 ml-[14px] flex flex-col border-l border-white/10 pl-[26px]">
-                            <Link href={a.href} className="py-1.5 text-[14px] font-semibold text-white">
+                            <Link href={a.href} className="py-3 text-[15px] font-semibold leading-5 text-white">
                               {a.baslik} ›
                             </Link>
-                            {a.items.map((b) => (
-                              <MenuBag key={b.href + b.label} b={b} className="py-1.5 text-[14px] font-medium text-white/75">
+                            {a.items.slice(0, EN_COK).map((b) => (
+                              <MenuBag key={b.href + b.label} b={b} className="py-3 text-[15px] font-medium leading-5 text-white/80">
                                 {b.label}
-                                {b.not && <span className="ml-1.5 text-[12px] text-white/45">{b.not}</span>}
+                                {b.not && <span className="ml-1.5 text-[13px] text-white/55">{b.not}</span>}
                               </MenuBag>
                             ))}
+                            {a.items.length > EN_COK && (
+                              <Link href={a.href} className="py-3 text-[15px] font-semibold leading-5 text-white/80">
+                                Tümü ({a.items.length}) ›
+                              </Link>
+                            )}
                           </div>
                         </details>
                       ) : (
